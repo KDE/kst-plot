@@ -37,10 +37,6 @@ In `CMakeLists.txt`:
   `clients/python/docs/changes.rst`.
 - kstrs: `version = "0.2.0"` in `clients/rust/Cargo.toml`.
 - Check both READMEs.
-- If kst gained types or properties: regenerate with `clients/python/tools/generate.py --dump
-  --kst build/bin/kst`, and raise the protocol's minor version in kst, in `ipc_protocol.md`
-  and, if the clients use the new things, in their `PROTOCOL_VERSIONS`. Within protocol 1.x
-  only add things, so that older clients keep working.
 
 Don't commit yet.
 
@@ -58,6 +54,31 @@ must have passed too: Launchpad runs no tests.
     clients/check_packages.sh /tmp/kst-packages build/bin/kst
 
 If it warns about yanked crates, run `cargo update` in `clients/rust` and repeat it.
+
+### If the test `pykst_generated_current` fails
+
+pykst's classes are generated from kst's own description of its scripting interface. The test
+fails when that interface has changed (a type, property, method, allowed value, error, or its
+documentation) and pykst hasn't followed. It is best fixed along with the change to kst, not
+at the release. To check without running the tests (no output means up to date):
+
+    python3 clients/python/tools/generate.py --check --kst build/bin/kst
+
+To fix it:
+
+1. If something was added, and not only documentation changed, raise the protocol's minor
+   version first, because the description includes it: `ProtocolVersion` in
+   `src/libkstapp/ipcprotocol.cpp`, and `ipc_protocol.md`. Rebuild kst. Add the new version to
+   a client's `PROTOCOL_VERSIONS` only if that client uses the new things itself.
+2. Regenerate `clients/describe.json` and `clients/python/src/pykst/_generated.py`:
+
+       python3 clients/python/tools/generate.py --dump --kst build/bin/kst
+
+3. Read `git diff clients/describe.json`. Additions are fine. Something removed or renamed
+   breaks existing scripts, which protocol 1.x promises not to do: put it back in kst.
+4. Commit both files, and release pykst (step 1), or `pip` users don't get the new things.
+
+kstrs needs none of this: it isn't generated, and takes property names as text.
 
 ## 3. Check the datasource plugin interface
 
