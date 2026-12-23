@@ -16,7 +16,7 @@
 # If the newest debian/changelog entry is older than kst's version, a
 # throwaway entry 3.3.0~test1 is put in the copy that is built (the checkout
 # is not changed), so that python3-pykst's "kst (>= 3.3.0~)" is satisfied.
-# See devel-docs/releasing_clients.md.
+# See devel-docs/release.md, step 5.
 set -euo pipefail
 
 if [ "${1:-}" = "--inside-build" ]; then

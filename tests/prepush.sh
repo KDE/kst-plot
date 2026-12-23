@@ -15,7 +15,7 @@
 #   -j N              parallel jobs for building and testing (default: half the CPUs)
 #
 # Builds:  build/       the normal build (created if missing)
-#          build-asan/  the sanitizer build (created if missing; see launchpad.md)
+#          build-asan/  the sanitizer build (created if missing; see testing.md)
 # Logs go to <build>/prepush-*.log. Exits nonzero if anything failed.
 
 set -uo pipefail

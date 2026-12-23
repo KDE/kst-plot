@@ -84,7 +84,7 @@ because CI's Sphinx warns about things an older one accepts.
   build image may lack optional libraries; tests that need a plugin it doesn't have skip.
 - **Before a push**, `tests/prepush.sh` (above) runs the suite in both builds.
 - **Before a release**, `tests/prepush.sh --latest-sphinx` with the SSDB workspace present, and
-  no skipped tests in its summary (`launchpad.md`, "Tests before a release").
+  no skipped tests in its summary (`release.md`, step 2).
 - **The Launchpad PPA never runs tests.** That is why `KST_BUILD_TESTS` is OFF by default. Don't
   switch to CMake's standard `BUILD_TESTING`, which defaults to ON.
 

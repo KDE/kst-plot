@@ -13,7 +13,7 @@
 # environment "pypi". crates.io: a trusted publisher for crate kstrs, workflow
 # clients.yml, environment "crates-io" (crates.io needs the first version
 # published by hand). The tag must name the version in the package's files.
-# Steps and one-time setup: devel-docs/releasing_clients.md.
+# Steps: devel-docs/release.md. One-time setup: devel-docs/accounts_and_repos.md.
 name: Publish clients
 
 on:

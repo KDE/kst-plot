@@ -38,6 +38,9 @@ In `CMakeLists.txt`:
 - kstrs: `version = "0.2.0"` in `clients/rust/Cargo.toml`.
 - Check both READMEs.
 
+Pre-releases are written differently: `3.1.0rc1` for pykst (PEP 440), `0.2.0-rc.1` for kstrs
+(semver). The `python3-pykst` package has kst's version, whatever pykst's is.
+
 Don't commit yet.
 
 ## 2. Test
@@ -128,7 +131,8 @@ Then edit, in `debian/`:
 
   For a change in the packaging only, raise the suffix instead: `3.4.0+ppa2`.
 - `control`: if step 3 bumped the interface, `Provides: kst-datasource-abi-N`. Also any new
-  build dependencies.
+  build dependencies. Two are easy to lose, because kst builds without them: `qt6-l10n-tools`
+  (lrelease, for the translations) and `kdoctools5` (meinproc, for the handbook).
 
 Test the packages, one series after the other (about 15 minutes each; two at once can run out of
 memory):
@@ -136,11 +140,16 @@ memory):
     tools/check-debs-in-podman.sh noble .
     tools/check-debs-in-podman.sh resolute .
 
-Each passed only if its last line says `tests passed`. Check that the translations are in:
+Each passed only if its last line says `tests passed`. Check that the translations and the
+handbook are in:
 
-    grep 'Translations:' /tmp/kst-debs-*/build.log
+    grep -E 'Translations:|Handbook:' /tmp/kst-debs-*/build.log
 
-It must list languages, not `none`. Keep the debs in `/tmp/kst-debs-<series>` for step 7. Then:
+They must say which languages, not `none`, and `built with meinproc5`. The handbook goes in
+`/usr/share/doc/kst/handbook`, in the `kst-doc` package, because Ubuntu's Firefox is a snap and
+can't read the rest of `/usr/share`.
+
+Keep the debs in `/tmp/kst-debs-<series>` for step 7. Then:
 
     git commit -am "debian: 3.4.0+ppa1"
     git push github UBUNTU-NOBLE

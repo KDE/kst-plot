@@ -145,7 +145,7 @@ Each step is its own commit. Suggested model per step in brackets.
    - KDE GitLab: `.kde-ci.yml` sets `-DKST_BUILD_TESTS=ON`; unit and integration tests run on
      every push and merge request, and `require-passing-tests-on: ['@all']` fails the pipeline
      on a failing test. Integration tests whose optional plugin is missing from KDE's image skip.
-   - Locally before each release (`devel-docs/launchpad.md`, "Tests before a release"): the
+   - Locally before each release (`devel-docs/release.md`, step 2): the
      whole suite in the ASAN+UBSan build, including the SSDB tests, checking the output for
      `runtime error` and `SKIP`.
    - Launchpad: no tests. `KST_BUILD_TESTS` stays OFF by default (comment in `CMakeLists.txt`).

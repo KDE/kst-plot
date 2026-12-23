@@ -7,7 +7,7 @@ at least --min percent translated, as po/kst_common_<lang>.po. The build compile
 in po/ into kst (kst_add_translations() in cmake/modules/KstMacros.cmake).
 
 po/ is not in git on master. For a release it is committed on the packaging branch
-(devel-docs/launchpad.md, step 4), because Launchpad builds without network access.
+(devel-docs/release.md, step 5), because Launchpad builds without network access.
 
 Run from kst's top-level directory. Needs svn and msgfmt (gettext).
 """

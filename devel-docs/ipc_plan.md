@@ -5,7 +5,7 @@ merged 2026-12-17; its spec is `ipc_protocol.md` section 13; all its
 hand-tests passed, the ssdb source options last, by the user from pykst on
 2026-12-22). **Packaging is
 built and tested** (decisions under "Clients"; steps in
-`releasing_clients.md`): pykst 3.0.0rc1, to test the publishing workflow
+`release.md`): pykst 3.0.0rc1, to test the publishing workflow
 right before the release, then pykst 3.0.0 and kstrs 0.1.0 with kst 3.3.0;
 `python3-pykst` on `UBUNTU-NOBLE`. The protocol is now **`1.0`**,
 declared stable for the kst 3.3.0 release, the first with the new IPC;
@@ -929,4 +929,4 @@ they are packaged. So the order is phases 4, 5, 6, then packaging, then
 **kst 3.3.0**; no release between phases. The protocol stays at **0.x** ("may still
 change") until it is declared final. **Declared final as `1.0` (2026-12-18)**
 for kst 3.3.0; release steps for kst together with the clients in
-`releasing_clients.md`.
+`release.md`.

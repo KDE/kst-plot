@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks whether KST_DATASOURCE_IID must be bumped (devel-docs/launchpad.md, step 2).
+"""Checks whether KST_DATASOURCE_IID must be bumped (devel-docs/release.md, step 3).
 
 A datasource plugin built for an older kst is only safe to load if the classes it
 uses are unchanged as compiled. This compares libkst's headers in the working tree

@@ -16,5 +16,5 @@ built by CMake and not run by ctest; the automated tests are in `tests/`.
 
 | Tool | Does | Run |
 |---|---|---|
-| `check-debs-in-podman.sh` | builds the debs (`kst`, `kst-doc`, `python3-pykst`) from a checkout of `UBUNTU-NOBLE` in a podman container of an Ubuntu series, runs lintian, installs them in a fresh container and tests pykst and the PyPI / crates.io packages | `tools/check-debs-in-podman.sh noble ../kst-noble` (`devel-docs/releasing_clients.md`) |
-| `check-datasource-abi.py` | compares the libkst classes that datasource plugins use with the last release's, and says whether `KST_DATASOURCE_IID` must be bumped | `tools/check-datasource-abi.py [old release tag]` (`devel-docs/launchpad.md`, step 2) |
+| `check-debs-in-podman.sh` | builds the debs (`kst`, `kst-doc`, `python3-pykst`) from a checkout of `UBUNTU-NOBLE` in a podman container of an Ubuntu series, runs lintian, installs them in a fresh container and tests pykst and the PyPI / crates.io packages | `tools/check-debs-in-podman.sh noble ../kst-noble` (`devel-docs/release.md`, step 5) |
+| `check-datasource-abi.py` | compares the libkst classes that datasource plugins use with the last release's, and says whether `KST_DATASOURCE_IID` must be bumped | `tools/check-datasource-abi.py [old release tag]` (`devel-docs/release.md`, step 3) |

@@ -10,7 +10,7 @@
 #
 # OUT_DIR gets dist/ (the files to upload) and scratch directories. Needs
 # python3 with venv, cargo, and the network (build, twine and numpy from PyPI;
-# serde_json from crates.io). Uploads nothing. devel-docs/releasing_clients.md
+# serde_json from crates.io). Uploads nothing. devel-docs/release.md
 # says when to run it.
 set -euo pipefail
 
