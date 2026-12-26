@@ -44,7 +44,9 @@ static bool interpolate(Kst::VectorPtr xVector,
     errorString = QObject::tr("Error:  Input Vector X' invalid size");
     return false;
   }
-  if (iLengthData < 1 || (unsigned int)iLengthData <= gsl_interp_type_min_size(pType)) {
+  // GSL says that 2 points are enough for the periodic cubic spline, but then aborts: it needs 3.
+  const int iLengthMin = pType == gsl_interp_cspline_periodic ? 3 : int(gsl_interp_type_min_size(pType));
+  if (iLengthData < iLengthMin) {
     errorString = QObject::tr("Error:  Not enough points in Input Vectors X and Y");
     return false;
   }

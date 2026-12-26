@@ -946,6 +946,8 @@ sampling frequency, and the factor K.
 <para>
 These plugins find the value of a curve, given by the vectors X and Y, at the
 positions in a third vector, X'. X must increase from each sample to the next.
+The linear interpolation needs at least two points, the Akima ones five, and
+the others three.
 </para>
 <para>
 Where X' lies outside the range of X, the output is NaN, which plots leave out.

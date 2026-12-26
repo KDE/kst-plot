@@ -219,6 +219,38 @@ private Q_SLOTS:
     }
   }
 
+  // Each method works with the fewest points that it needs.
+  void interpolationFewestPoints_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<int>("fewest");
+    QTest::newRow("linear") << "Interpolation Linear Spline" << 2;
+    QTest::newRow("polynomial") << "Interpolation Polynomial Spline" << 3;
+    QTest::newRow("cubic") << "Interpolation Cubic Spline Spline" << 3;
+    QTest::newRow("akima") << "Interpolation Akima Spline" << 5;
+    QTest::newRow("cubic periodic") << "Interpolation Cubic Spline Periodic Spline" << 3;   // GSL says 2, and aborts
+    QTest::newRow("akima periodic") << "Interpolation Akima Periodic Spline" << 5;
+  }
+
+  void interpolationFewestPoints() {
+    QFETCH(QString, name);
+    QFETCH(int, fewest);
+    REQUIRE_PLUGIN(p, name);
+    const bool periodic = name.contains("Periodic");
+    p->setInputVector("Vector X' In", makeVector({0, 0.5, 1}));
+    for (int n = 1; n <= fewest; ++n) {
+      Values x, y;
+      for (int i = 0; i < n; ++i) {
+        x << i;
+        y << (periodic ? 3 : 3 + 2 * i);   // a line; periodic data must end as they begin
+      }
+      p->setInputVector("Vector X In", makeVector(x));
+      p->setInputVector("Vector Y In", makeVector(y));
+      update(p);
+      QCOMPARE(p->errorMessage().isEmpty(), n == fewest);
+    }
+    compare(valuesOf(p->outputVector("Y Interpolated")), periodic ? Values{3, 3, 3} : Values{3, 4, 5});
+  }
+
   void interpolationBadX_data() { interpolation_data(); }
 
   void interpolationBadX() {
