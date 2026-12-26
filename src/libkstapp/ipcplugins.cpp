@@ -200,7 +200,7 @@ const QList<Entry> &table() {
     {"SyncBinPlugin", "sync_bin",
      "Vector In X=x;Vector In Y=y;Number of Bins=num_bins;X Min=x_min;X Max=x_max;"
      "X out=x_out|Output: the bin centres.;Y out=y_out|Output: the mean of y in each bin.;"
-     "Y error=y_error|Output: the error of y_out.;N=count|Output: the number of samples in each bin.", {}},
+     "Y error=y_error|Output: the error of y_out.;N=count|Output: the number of passes through each bin (runs of successive samples in it).", {}},
     {"ChopPlugin", "chop",
      "Vector In=vector;Odd Vector=odd;Even Vector=even;Difference Vector=difference;Index Vector=index", {}},
     {"PhasePlugin", "phase",

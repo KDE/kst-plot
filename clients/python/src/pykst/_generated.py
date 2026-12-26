@@ -5444,7 +5444,9 @@ class SyncBin(Plugin):
 
     @property
     def count(self) -> "Vector":
-        """Output: the number of samples in each bin. Read-only."""
+        """Output: the number of passes through each bin (runs of successive samples in it). Read-
+        only.
+        """
         return self._get("count")
 
 class UnwindFilter(Filter):

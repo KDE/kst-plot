@@ -13750,7 +13750,7 @@
    "properties": {
     "count": {
      "access": "ro",
-     "doc": "Output: the number of samples in each bin.",
+     "doc": "Output: the number of passes through each bin (runs of successive samples in it).",
      "kst_name": "N",
      "type": {
       "kind": "handle",
