@@ -311,6 +311,47 @@ private Q_SLOTS:
     update(p);
     compare(valuesOf(p->outputVector("Vector Out")), d, 1e-6);
   }
+
+  // ---- Sinusoid fits name the parameters of the harmonics
+
+  void sinusoidHarmonics_data() {
+    QTest::addColumn<QString>("name");
+    QTest::newRow("unweighted") << "Sinusoid Fit";
+    QTest::newRow("weighted") << "Sinusoid Weighted Fit";
+  }
+
+  void sinusoidHarmonics() {
+    QFETCH(QString, name);
+    REQUIRE_PLUGIN(p, name);
+    Values x, y, w;
+    for (int i = 0; i < 100; ++i) {
+      const double t = 2 * M_PI * i / 100.0;
+      x << i / 100.0;
+      y << 3 + 2 * std::cos(t) - 4 * std::sin(t) + 0.5 * std::cos(2 * t) - 0.25 * std::sin(2 * t);
+      w << 1;
+    }
+    p->setInputVector("X Vector", makeVector(x));
+    p->setInputVector("Y Vector", makeVector(y));
+    if (p->inputVectorList().contains("Weights Vector")) {
+      p->setInputVector("Weights Vector", makeVector(w));
+    }
+    auto scalar = [](double v) {
+      ScalarPtr s = _store.createObject<Scalar>();
+      s->setValue(v);
+      return s;
+    };
+    p->setInputScalar("Period Scalar", scalar(1));
+    p->setInputScalar("Harmonics Scalar", scalar(0));
+    update(p);
+    const QStringList fundamental{"Mean", "cos(1 2PI x/P)", "-sin(1 2PI x/P)"};
+    QCOMPARE(p->parameterNames(), fundamental);
+
+    p->setInputScalar("Harmonics Scalar", scalar(1));
+    update(p);
+    QCOMPARE(p->parameterNames(), fundamental + QStringList({"cos(2 2PI x/P)", "-sin(2 2PI x/P)"}));
+    compare(valuesOf(p->outputVector("Parameters Vector")), {3, 2, 4, 0.5, 0.25});
+    QVERIFY(std::fabs(p->outputScalar("-sin(2 2PI x/P)")->value() - 0.25) < 1e-9);
+  }
 };
 
 int main(int argc, char **argv) {

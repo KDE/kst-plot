@@ -310,22 +310,13 @@ void FitSinusoidUnweightedSource::saveProperties(QXmlStreamWriter &s) {
 
 
 QString FitSinusoidUnweightedSource::parameterName(int index) const {
-  QString parameter;
-  switch (index) {
-    case 0:
-      parameter = "Mean";
-      break;
-    case 1:
-      parameter = "cos(%1 2PI x/P)";
-      parameter = parameter.arg((index + 1 ) / 2);
-      break;
-    case 2:
-      parameter = "-sin(%1 2PI x/P)";
-      parameter = parameter.arg((index + 0 ) / 2);
-      break;
+  // As in calculate_matrix_entry(): the mean, then a cosine and a sine for the fundamental and for
+  // each harmonic.
+  if (index == 0) {
+    return QStringLiteral("Mean");
   }
-
-  return parameter;
+  const QString term = index % 2 == 1 ? QStringLiteral("cos(%1 2PI x/P)") : QStringLiteral("-sin(%1 2PI x/P)");
+  return term.arg((index + 1) / 2);
 }
 
 
