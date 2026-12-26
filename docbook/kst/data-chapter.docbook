@@ -7,82 +7,153 @@
 <sect2 id="DataSourceConcepts">
 <title>Data Source Concepts</title>
 <para>
-A data source in &kst; is simply a supported data file.
-Currently, Kst supports ASCII text files,
-<ulink url="http://getdata.sourceforge.net/">dirfiles</ulink>, and
-<ulink url="http://www.unidata.ucar.edu/software/netcdf/">NetCDF</ulink>,
-for vectors and scalars, and FITS images, BIT image streams,
-16 bit TIFF images, and any image format supported by 
-<ulink url="http://doc.qt.io/qt-5/qimage.html">QImage</ulink>,
- (jpg, png, bmp, etc) for images.
+A <emphasis>data source</emphasis> is where &kst; gets data from: usually a
+file, but it can also be a folder, a database, or a running program. &kst;
+recognizes the type of a file by looking at it, so you only need to give its
+name.
+</para>
+<informaltable>
+<tgroup cols="2">
+<thead>
+<row>
+<entry>Type</entry>
+<entry>What &kst; reads from it</entry>
+</row>
+</thead>
+<tbody>
+<row>
+<entry>ASCII and CSV files</entry>
+<entry>Columns of numbers, dates and times. See <link linkend="creatingascii">ASCII Files</link>.</entry>
+</row>
+<row>
+<entry><ulink url="http://getdata.sourceforge.net/">Dirfiles</ulink></entry>
+<entry>The folder format used by many telescopes and balloon experiments. Give &kst; the name of the folder.</entry>
+</row>
+<row>
+<entry>netCDF (<filename>.nc</filename>)</entry>
+<entry>Vectors, matrices, scalars and strings.</entry>
+</row>
+<row>
+<entry>HDF5 (<filename>.h5</filename>, <filename>.hdf5</filename>)</entry>
+<entry>Vectors and matrices.</entry>
+</row>
+<row>
+<entry>MATLAB (<filename>.mat</filename>)</entry>
+<entry>Vectors, matrices, scalars and strings.</entry>
+</row>
+<row>
+<entry>FITS</entry>
+<entry>Images, as matrices.</entry>
+</row>
+<row>
+<entry>Image files</entry>
+<entry>PNG, JPEG, BMP and the other formats that Qt can read, as matrices: <literal>GRAY</literal>, <literal>RED</literal>, <literal>GREEN</literal> and <literal>BLUE</literal>.</entry>
+</row>
+<row>
+<entry>16-bit TIFF</entry>
+<entry>Images, as matrices, with their full range of values.</entry>
+</row>
+<row>
+<entry>BIT image streams (<filename>.bis</filename>) and indexed thumbnail streams (<filename>.its</filename>)</entry>
+<entry>Sequences of images. Choose which frame to show, or always show the newest.</entry>
+</row>
+<row>
+<entry>Source lists</entry>
+<entry>A text file that names other data files, one on each line. &kst; reads them one after the other, as if they were a single long file.</entry>
+</row>
+<row>
+<entry>Streams</entry>
+<entry>Data sent directly by a program in Python or Rust, with no file at all. See <link linkend="scripting-streams">Scripting</link>.</entry>
+</row>
+</tbody>
+</tgroup>
+</informaltable>
+<para>
+Some of these depend on libraries that may have been missing when your copy of
+&kst; was built. To see which types your copy can read, choose
+<menuchoice><guimenu>Help</guimenu><guimenuitem>Debug
+Dialog</guimenuitem></menuchoice> and look at the <guilabel>Data
+Sources</guilabel> tab.
 </para>
 <para>
-
-The following concepts are important in understanding how &kst; works with
-different data sources.
-Some terminology is also introduced in this section.
+The following terms are used throughout &kst;.
 </para>
 
 <sect3 id="DefineFields">
 <title>Fields</title>
 <para>
-  Data in &kst; are accessed by field names.  A field name can refer to a single scalar or string, to a vector of values from a single sensor,
-  or to a matrix.  For example, a column in an ASCII data file can be read in 
-  as a vector.  An image in a png file can be read in as a matrix.  
-  Datasource readers provide functions for reading and obtaining fields and 
-  field names.
+Each item of data in a data source is a <emphasis>field</emphasis>, with a
+name. A field can hold a vector of values from one sensor, a matrix such as an
+image, a single number, or a string. A column of an ASCII file, for example,
+is a field that &kst; reads as a vector.
 </para>
 </sect3>
+
 
 <sect3 id="Frames">
 <title>Frames</title>
 <para>
-When reading in a vector from a data source field, data are addressed by their Frame number, not by their sample number.  Each field in a data source has its own fixed number of samples per frame.
+Data are addressed by <emphasis>frame</emphasis> rather than by sample. In an
+ASCII file a frame is simply a row, and holds one sample of every field. In
+other formats, such as dirfiles, a frame can hold several samples of a field.
+Each field has its own number of samples per frame, which is the same
+throughout the file.
 </para>
 <para>
-For some data sources (eg, ASCII files) every frame contains exactly one sample (ie, for ASCII files, a frame is a valid row of data, and every row has exactly one sample for each field).  
+This figure shows the first three frames of an imaginary dirfile. Field1 has 1
+sample per frame, Field2 has 4 and Field3 has 2:
 </para>
-<para>
-However, for other data sources (eg, dirfiles), there may be multiple samples per frame.  In the illustration below, the first 3 frames of an imaginary dirfile are shown.  In this particular data file, Field1 has a 1 sample per frame, Field2 has 4 samples per frame, and Field3 has 2 samples per frame.  Every field must have a constant number of samples per frame throughout the file.
-</para>
-<para>
-<inlinemediaobject>
+<screenshot>
+<screeninfo>Fields with different numbers of samples per frame</screeninfo>
+<mediaobject>
 <imageobject>
 <imagedata fileref="Diagram-kst-frames.png" format="PNG"/>
 </imageobject>
-</inlinemediaobject>
-</para>
-
+<textobject>
+<phrase>Fields with different numbers of samples per frame</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
 <para>
-  In the figure, imagine that time proceeds from top to bottom.  &kst; assumes that the first sample in a frame is simultaneous for every field in the data source, and that the rest of the samples are sampled evenly throughout the frame, as shown.  
-</para>
-<para>  
-  When plotting one vector against another, &kst; assumes that the first and last samples of each vector are simultaneous, and interpolates the shorter vector up to the resolution of the longer vector.  Since only the first sample in a frame can be assumed to be simultaneous across fields, <emphasis>when &kst; reads data into a vector, it only reads up to the first sample of the last frame requested,</emphasis> so that plotting one vector against another will make sense.  The rest of the last frame will not be read.  
+Time runs from top to bottom. &kst; takes the first sample of a frame to be
+simultaneous in every field, and the others to be evenly spaced through the
+frame.
 </para>
 <para>
-  So if the first three frames of Field1 and Field2 are read from the data source in the figure, 3 samples will be read from Field1, and 9 samples will be read from Field2 (ending at first sample of Frame 3) - not 12 as one might expect.
+When you plot one vector against another of a different length, &kst; lines up
+their first samples and their last samples, and interpolates the shorter one.
+For that to be right, both must end at the same time. So <emphasis>&kst; reads
+only the first sample of the last frame you ask for</emphasis>. If you read
+three frames in the figure, you get 3 samples of Field1 and 9 samples of
+Field2 (not 12), ending at the first sample of frame 3.
 </para>
 </sect3>
 
+
 <sect3 id="supportingadditionalfileformatsdatasourceconceptsindex">
-<title>INDEX Field</title>
+<title>The INDEX Field</title>
 <para>
-As well as the explicit data fields in a data file, &kst; implicitly creates an INDEX field for all data sources.  The INDEX field is 1 sample per frame, and simply contains integers from 0 to N-1, where N is the number of frames in the data file.  It is common to plot vectors against INDEX.  This is convenient since  the INDEX of a sample or event is just the frame number, allowing easy identification and retrieval of events from a data file.
+Every data source also has a field called <literal>INDEX</literal>, which
+holds the frame numbers: 0, 1, 2, and so on. Plotting against INDEX is handy,
+because the X position of anything interesting is then the frame number, which
+you can use to find it in the file again.
 </para>
 </sect3>
 
 </sect2>
 
-<sect2 id="creatingascii">
-<title>ASCII Input Files</title>
-<para>
-&kst; is capable of reading vectors from a wide range of ASCII formats.  As long as the data are in columns, and as long as each non-comment row has the same number of columns, &kst; can probably read it.
-</para>
-<para>
-  Consider reading this simple ASCII csv file:  each comma separated column represents a field. 
-</para>
 
-<informalexample>
+<sect2 id="creatingascii">
+<title>ASCII Files</title>
+<para>
+&kst; can read almost any text file in which the data are in columns, and
+every row has the same number of columns. It needs no help with columns of
+numbers separated by spaces or tabs. For anything else, tell it how the file
+is laid out.
+</para>
+<para>
+Take this CSV file, with names on the first line and units on the second:
+</para>
 <screen>
 Length,Width
 m,m
@@ -91,910 +162,1276 @@ m,m
 4.3,4.7
 5.2,8.8
 </screen>
-</informalexample>
-
-
 <para>
-  When you enter an ascii source into a data source selection widget (such as on the first page of the data wizard) the file will be identified as an ASCII file, and the <guibutton>Configure</guibutton> button will be enabled, as shown below.
+Wherever you choose a data file, such as on the first page of the Data Wizard,
+a <guilabel>Configure...</guilabel> button is enabled once &kst; has
+recognized the file:
 </para>
-
-
-<para>
-<inlinemediaobject>
+<screenshot>
+<screeninfo>Choosing an ASCII file</screeninfo>
+<mediaobject>
 <imageobject>
 <imagedata fileref="Screenshot-kst-datasource-selector.png" format="PNG"/>
 </imageobject>
-</inlinemediaobject>
-</para>
-
+<textobject>
+<phrase>Choosing an ASCII file</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
 <para>
-  Clicking on <guibutton>Configure</guibutton> will bring up the ASCII data source configuration dialog.
+Click it to describe the file:
 </para>
-
-<para>
-<inlinemediaobject>
+<screenshot>
+<screeninfo>The ASCII settings for the example</screeninfo>
+<mediaobject>
 <imageobject>
 <imagedata fileref="Screenshot-kst-ascii-config.png" format="PNG"/>
 </imageobject>
-</inlinemediaobject>
-</para>
-
-<para>
-  Note that the first few lines of the file are shown.  The dialog in the screen shot has been filled out to read this file: looking at the first lines of the file, we see that data starts at line 3, line 1 holds the field names, and line 2 holds the units (which will be used by &kst; in plot labels).  Additionally, as this is a csv file, a "<literal>,</literal>" has been selected as the <guilabel>Custom delimiter</guilabel>.  Selecting <guilabel>OK</guilabel> will assign this configuration to this file.  &kst; will continue to use this configuration with this file until the configuration options are changed again in this dialog, or until <guimenuitem>Clear datasource settings</guimenuitem> in the <guimenu>Settings</guimenu> menu is selected.
-</para>
-
-<para>
-</para>
-
-</sect2>
-</sect1>
-
-<sect1 id="datamanager">
-<title>The Data Manager</title>
-<para>
-The Data Manager provides a central location for deleting and modifying all the data objects used in &kst;.
-It can be accessed by selecting <guimenuitem>Data Manager</guimenuitem> from the <guimenu>Tools</guimenu> menu or by clicking the  
-
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Icon-kst-datamanager.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-
-icon in the tool bar.
-</para>
-
-<screenshot>
-<mediaobject>
-<imageobject>
-<imagedata fileref="Screenshot-kst-datamanager.png" format="PNG"/>
-</imageobject>
-</mediaobject>
-</screenshot>
-
-<para>
-  The window lists all data objects currently loaded in kst, as well as their type and basic properties.  To edit an object, double click on it, or select it and click the <guibutton>Edit</guibutton> button.  It will bring up the appropriate edit dialog.  Items that have child-vectors can be expanded to list them.  Items also have right button context menus with common tasks for the items, such as making curves or power spectra from vectors, or adding curves to plots.
-</para>
-
-<para>
-  Items can also be deleted from this dialog by selecting them and clicking <guibutton>Delete</guibutton>.  This will delete the selected item and all items which depend on it.  So if you delete a vector, all curves, spectra, histograms, or equations that depend on it will also be deleted.  Be careful, because this can not be undone.
-</para>
-<para>
-  Clicking <guibutton>Purge</guibutton> will remove all undisplayed data objects.  If deleting an object (and everything that depends on it) will not change any plots or labels, then it is deleted.  Nothing that is displayed is deleted.  This can not be undone.
-</para>
-
-</sect1>
-
-<sect1 id="datatypes">
-<title>Data Types</title>
-
-<para>
-  Plots in &kst; are created by building up objects into the displayed curves.  In &kst;, there are 5 major classes: 
-</para>
-<itemizedlist>
-<listitem>
-<para>
-  Data Sources: data files which are recognized by &kst;.
-</para>
-</listitem>
-<listitem>
-<para>
-  Primitives: These are basic data types, including Strings, Scalars (which are single numbers), Vectors (which are ordered lists of numbers) and Matrices (which are 2D arrays of numbers).
-</para>
-</listitem>
-<listitem>
-<para>
-  Relations: these objects describe how vectors or matrices are displayed in a plot.  They include Curves (which display an XY pair of vectors) and Images (which display matrices).
-</para>
-</listitem>
-<listitem>
-<para>
-  Data Objects: these classes take Primitives as inputs, process them, and output Primitives.  These include Spectra, Histograms, Equations, Fits, Filters, and other Plugins.
-</para>
-</listitem>
-<listitem>
-<para>
-  View Items: these are objects that can be drawn, and include plots, labels, lines, etc.  Plots can display Relations (curves and images).  Labels can display Scalars and Strings.
-</para>
-</listitem>
-</itemizedlist>
-
-<para>
-  As an example of how these various classes work together, consider the example session in the chapter on 
-  <link linkend="tutorial-filters">Filters</link>.  In this session, a curve from a data file was plotted, along with a low pass filtered version of the curve. The resulting data structures are as follows:
-</para>
-
-
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Diagram-datatypes-example.png" format="PNG"/>
-</imageobject>
 <textobject>
-<phrase>&kst; Data Types</phrase>
-</textobject>
-</inlinemediaobject>
-</para>
-
-<para>
-  The plot displays two curves.  One curve takes two data vectors (INDEX and Column 2) as inputs.  The other takes INDEX as its X vector, and the output vector of the Low Pass Filter as its Y vector.  The low pass filter takes the Column 2 vector, and two Scalars as its inputs.  The two data vectors get their data from the Data Source.
-</para>
-
-<para>
-  The data manager for this sessions is shown below. Note that the literal scalars [4 (X30)] and [0.05 (X29)] are not listed.  To keep things clean, and because '4' is not editable, literal scalars like this are not presented in the UI.
-</para>
-
-<screenshot>
-<mediaobject>
-<imageobject>
-<imagedata fileref="Screenshot-kst-datamanager2.png" format="PNG"/>
-</imageobject>
-</mediaobject>
-</screenshot>
-
-<para>
-  This structure could have been chained together further.  For example, the output of the Filter could have been used as the input to a Histogram, and the Histogram of the output of the filtered data could have been plotted instead.
-</para>
-
-<para>
-Descriptions of each data type are provided below.
-</para>
-
-<sect2 id="vectors">
-<title>Vectors</title>
-<para>
-Vectors are ordered lists of numbers.  They are used as the inputs to Data Objects.  They are also used to define the X or Y axis for curves.  While different types of vectors are created in different ways, they can all be used in Data Objects or curves in the same way.
-</para>
-
-<para>
-  
-<itemizedlist>
-<listitem>
-<para>
-  Data Vectors acquire their data from Data Sources (ie, data files).  They can be created from the <guimenuitem>Vector</guimenuitem> option in the <guimenu>Create</guimenu> menu, or by selecting the
-  
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Icon-kst-vectornew.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-
-  icon in any vector selector.  
-</para>
-</listitem>
-<listitem>
-<para>
-  Generated Vectors are lists of equally spaced numbers whose range and spacing is defined in the GUI.  They can be created from the <guimenuitem>Vector</guimenuitem> option in the <guimenu>Create</guimenu> menu, or by selecting the
-  
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Icon-kst-vectornew.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-
-  icon in any vector selector.  
-</para>
-</listitem>
-<listitem>
-<para>
-  Editable Vectors have their data defined through the Python interface.  They can not be created or edited in the GUI.
-</para>
-</listitem>
-<listitem>
-<para>
-   Output Vectors are the output of data objects, such as histograms or filters.  
-</para>
-</listitem>
-</itemizedlist>
-  
-</para>
-
-</sect2>
-
-<sect2 id="scalars">
-  <title>Scalars</title>
-  <para>
-    Scalars are single numbers that can be used in labels and equations.
-  </para>
-  
-  <itemizedlist>
-    <listitem>
-      <para>
-        Generated Scalars are a single number whose value is defined by the user.  To create a Generated Scalar, select <guilabel>Generate</guilabel> in the <guilabel>New Scalar</guilabel> dialog, opened by selecting <guimenuitem>Scalar</guimenuitem> from the <guimenu>Create</guimenu> menu.
-      </para>
-    </listitem>
-    <listitem>
-      <para>
-        Data Vector Field based Scalars are generated through Data Sources from the a single specified from a vector field on disk. To create a Data Vector Field based Scalar, select <guilabel>Read from data vector</guilabel> from the <guilabel>New Scalar</guilabel> dialog under <guimenuitem>Scalar</guimenuitem> in the <guimenu>Create</guimenu> menu.  You will specify the data file to read from, the Field name for the vector, and the index of the field you want to read from.  In real time applications, one might want to only read the most recent value.  In this case, select <guilabel>last frame</guilabel> rather than entering a frame number.
-      </para>
-    </listitem>
-    <listitem>
-      <para>
-        Data Scalars are scalars output directly by data sources.  Most datasources provide <literal>FRAMES</literal> which gives the number of frames in the data file.  Some data sources (eg, dirfiles) also support user defined scalar values.  These are read by selecting <guilabel>Read from data source</guilabel> from the <guilabel>New Scalar</guilabel> dialog under <guimenuitem>Scalar</guimenuitem> in the <guimenu>Create</guimenu> menu. 
-      </para>
-    </listitem>
-    <listitem>
-      <para>
-        Slave scalars are created automatically by each vector which has been created in &kst;.  Many of these are particularly useful in text labels.  The automatically created slave scalars are:
-      </para>
-      <para>
-        <informaltable>
-          <tgroup cols="2">
-            <thead>
-              <row>
-                <entry>Scalar Name</entry>
-                <entry>Description</entry>
-              </row>
-            </thead>
-            
-            <tbody>
-              
-              
-              <row>
-                <entry>NS</entry>
-                <entry>The number of data points in the vector.</entry>
-              </row>
-              
-              <row>
-                <entry>First</entry>
-                <entry>The first data point in the vector.</entry>
-              </row>
-              
-              <row>
-                <entry>Last</entry>
-                <entry>The last data point in the vector.</entry>
-              </row>
-              
-              <row>
-                <entry>Min</entry>
-                <entry>The minimum value in the vector.</entry>
-              </row>
-              
-              <row>
-                <entry>iMin</entry>
-                <entry>the index in the vector of the minimum value in the vector.  The first sample in the vector is index 0.</entry>
-              </row>
-              
-              <row>
-                <entry>Max</entry>
-                <entry>The maximum value in the vector.</entry>
-              </row>
-              
-              <row>
-                <entry>iMax</entry>
-                <entry>the index in the vector of the maximum value in the vector.  The first sample in the vector is index 0.</entry>
-              </row>
-              
-              <row>
-                <entry>Mean</entry>
-                <entry>The mean of the data points in the vector.</entry>
-              </row>
-              
-              <row>
-                <entry>Sigma</entry>
-                <entry>The standard deviation of the data points in the vector.</entry>
-              </row>
-              
-              <row>
-                <entry>Sum</entry>
-                <entry>The sum of the data points in the vector.</entry>
-              </row>
-              
-              <row>
-                <entry>SumSquared</entry>
-                <entry>The sum of the squares of the data points in the vector.</entry>
-              </row>
-              
-              <row>
-                <entry>Rms</entry>
-                <entry>The square root of the mean of the squares of the data points in the vector.</entry>
-              </row>
-              
-              <row>
-                <entry>MinPos</entry>
-                <entry>The smallest positive number in the vector.</entry>
-              </row>
-              
-            </tbody>
-          </tgroup>
-        </informaltable>
-      </para>
-      <para>
-        The names for Slave Scalars are &lt;Vector Name&gt;:&lt;Scalar Name&gt; (X&lt;N&gt;).  For example, the name of the scalar giving the last sample of the Vector <literal>Az (V2)</literal> would be <literal>Az:Last (X18)</literal>. 
-      </para>
-    </listitem>
-  </itemizedlist>
-</sect2>
-
-<sect2 id="curves">
-<title>Curves</title>
-<para>
-Curves are used to create plottable objects from vectors.  Curves are created from two vectors - an <quote>X axis vector</quote> and a <quote>Y axis vector</quote>.  These two vectors are interpreted as a set of (X,Y) pairs to be plotted.  When the X and Y vectors have the same length, the interpretation is obvious.  
-</para>
-<para>
-If, however, the X vector is of a different length than the Y vector, then the first and last points of each are assumed to represent the first and last (X,Y) pair, and the shorter vector is resampled using linear interpolation to have the same number of samples as the longer vector.
-</para>
-<para>
-Curves are created by the data wizard, from the creation dialog from Data Objects (such as histograms) or by using the <guimenuitem>Curve</guimenuitem> option in the <guimenu>Create</guimenu> menu.  The latter produces the following:
-</para>
-
-<screenshot>
-<screeninfo>New Curve</screeninfo>
-<mediaobject>
-<imageobject>
-<imagedata fileref="Screenshot-kst-newcurve.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>New Curve</phrase>
+<phrase>The ASCII settings for the example</phrase>
 </textobject>
 </mediaobject>
 </screenshot>
-
 <para>
-  Here, in the <guilabel>Curve Contents</guilabel> box, the curve has been set up to use INDEX (V1) as the X axis vector and Column 2 (V3) as the Y axis vector.    Note that vectors holding X and Y axis error bars can also be selected.  The 
-  
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Icon-kst-vectornew.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-
-  icon in any of the vector selectors will bring up a new vector dialog.  The
-  
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Icon-kst-vectoredit.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-  icon will edit the selected vector.
+The first lines of the file are shown at the top. Here the data start at line
+3, the field names are on line 1, the units are on line 2, and the custom
+delimiter is a comma. &kst; uses the names and units to label plots. The other
+settings are:
 </para>
-
-<para>
-  The appearance of curves is adjusted in the <guilabel>Appearance</guilabel> box.  Some of the flexibility of curves in kst is shown in the next figure. 
-  Note that the options are not exclusive - for example, <guilabel>Lines</guilabel> and <guilabel>Points</guilabel> can both be selected.  The <guilabel>Size</guilabel> field specifies the dimensions of display elements such as points and error flags in points (the same way as font sizes are defined.)
-  The <guilabel>Weight</guilabel> field specifies the width of lines,
-  bar graph borders, and the strokes for points.  The color selector to the right of the example line sets the color of lines, points, and bargraph borders.  The color selector to the right of the <guilabel>Bargraph</guilabel> checkbox sets the fill color for bargraphs.  The last (most recent) point of a
-  curve can be indicated by selecting <guilabel>Head</guilabel> and specifying
-  a point type and color. The color selector to the right of the <guilabel>Head</guilabel> sets the color for this point.  
-</para>
-
-<screenshot>
-<screeninfo>Curve Demo</screeninfo>
-<mediaobject>
-<imageobject>
-<imagedata fileref="Screenshot-kst-curvedemo.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>Curve Demo</phrase>
-</textobject>
-</mediaobject>
-</screenshot>
-
-
-<para>
-  The <guilabel>Placement</guilabel> box specifies what plot the curve will be displayed in.  Both the <guilabel>Placement</guilabel> and <guilabel>Appearance</guilabel> boxes appear in data object creation dialogs as well, and work the same way.
-</para>
-
-</sect2>
-
-<sect2 id="equations">
-<title>Equations</title>
-<para>
-  Equations are data objects whose outputs are: 
-</para>
-<itemizedlist>
-  <listitem>
-    <para>
-      A vector (<literal>...:y</literal>) which is the function of one or more data vectors.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      A vector (<literal>...:x</literal>) which passes through the X input vector.  
-    </para>
-  </listitem>
-</itemizedlist>
-
-<para>
-  The inputs are: 
-</para>
-<itemizedlist>
-  <listitem>
-    <para>
-      A vector which is used as the <literal>x</literal> variable in equations.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      Any vectors or scalars specified by name in the equation text.
-    </para>
-  </listitem>
-</itemizedlist>
-
-<para>
-  Equations are used to produce vectors which are the point-by-point function of one or more input vectors and scalars.  They are created by selecting <guimenuitem>Equation</guimenuitem> from the <guimenu>Create</guimenu> menu.  An example of creating an equation, and the resulting plot is shown below. In this example, a Generated Vector consisting of 1000 points from -10 to 10 was selected for the x vector.  Recall that a Generated vector can be created by selecting the new vector icon, 
-
-  <inlinemediaobject>
-  <imageobject>
-  <imagedata fileref="Icon-kst-vectornew.png" format="PNG"/>
-  </imageobject>
-  </inlinemediaobject>
-
-  which appears to the right of the <guilabel>X Vector</guilabel> field.  The equation, <literal>sin(x)/x</literal>, was entered into the <guilabel>Equation</guilabel> field.  
-</para>
-
-<screenshot>
-<screeninfo>New Equation</screeninfo>
-<mediaobject>
-<imageobject>
-<imagedata fileref="Screenshot-kst-newequation.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>New Equation</phrase>
-</textobject>
-</mediaobject>
-</screenshot>
-
-<screenshot>
-<screeninfo>sin(x)/x</screeninfo>
-<mediaobject>
-<imageobject>
-<imagedata fileref="Screenshot-kst-sinx_x.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>sin(x)/x</phrase>
-</textobject>
-</mediaobject>
-</screenshot>
-
-<para>
-  Equations support the following operators:
-</para>  
-
-<itemizedlist>
-  <listitem>
-    <para>
-      Arithmetic operators: <literal>+</literal>, <literal>-</literal>, <literal>*</literal>, <literal>/</literal>, <literal>%</literal> (modulus operator) and <literal>^</literal> (power operator).  
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      Bitwise operators: <literal>&amp;</literal>, <literal>|</literal>.  These operators assume the vector is comprised of integers.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      Logical operators: <literal>!</literal>, <literal>&amp;&amp;</literal>, <literal>||</literal>, <literal>&lt;</literal>, <literal>&lt;=</literal>, <literal>==</literal>, <literal>&gt;=</literal>, <literal>&gt;</literal>, and <literal>!=</literal>.  These functions output 1 for True and 0 for False.
-    </para>
-  </listitem>
-</itemizedlist>
-
-<para>
-  Functions supported by kst are: 
-</para>
-
-<itemizedlist>
-  <listitem>
-    <para>
-      Trig functions working in Radians:  <literal>SIN()</literal>, <literal>COS()</literal>, <literal>TAN()</literal>, <literal>ASIN()</literal>, <literal>ACOS()</literal>, <literal>ATAN()</literal>, <literal>ATAN2()</literal>, <literal>SEC()</literal>, <literal>CSC()</literal> and <literal>COT()</literal>.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      Trig functions working in Degrees:  <literal>SIND()</literal>, <literal>COSD()</literal>, <literal>TAND()</literal>, <literal>ASIND()</literal>, <literal>ACOSD()</literal>, <literal>ATAND()</literal>, <literal>SECD()</literal>, <literal>CSCD()</literal> and <literal>COTD()</literal>.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      Other functions:  <literal>ABS()</literal> (absolute value), <literal>SQRT()</literal> (square root), <literal>CBRT()</literal> (cube root), <literal>SINH()</literal>, <literal>COSH()</literal>, <literal>TANH()</literal>, <literal>EXP()</literal>, <literal>LN()</literal> (natural logarithm), <literal>LOG()</literal> (base 10 logarithm) and <literal>STEP()</literal> (returns 1 if the argument is greater than 0, and 0 otherwise).
-    </para>
-  </listitem>
-</itemizedlist>
-
-<para>
-    Equations also support the constants <literal>PI</literal> and <literal>e</literal>.
-</para>
-
-<para>
-  Equations can use any vector or scalar as their input vectors, not just the X vector.  In the next example, the bottom right plot shows the signal in Column 2 with the signal in Column 1 regressed out of it. This has been done by subtracting Column 1, scaled by the slope of a fit to Column 2 vs Column 1, from Column 2.  The fit had been created previously using the <guimenuitem>Fit</guimenuitem> option in the right mouse button menu of the top right plot.
-</para>
-
-<screenshot>
-<screeninfo>Regression</screeninfo>
-<mediaobject>
-<imageobject>
-<imagedata fileref="Screenshot-kst-eq2Plots.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>Regression</phrase>
-</textobject>
-</mediaobject>
-</screenshot>
-
-<para>
-  The <guilabel>New Equation</guilabel> dialog which created this plot is shown below. Note that vectors are identified by enclosing their names in <literal>[  ]</literal>.   So Column 2 is indicated by <literal>[Column 2 (V2)]</literal>.  The <guilabel>Equation</guilabel> line widget has a fairly powerful autocomplete mechanism with a scrollable list of all possible scalars (in its first column) or vectors (in its second column) as you enter the name of the object.  Similarly, the auto complete lists all valid functions and operators as relevant while you type.  The <literal>Esc</literal> key hides the autocomplete widget.
-</para>
-
-<para>
-  If the vectors were set to <guilabel>Read to end</guilabel> mode, all elements would be updated real  time as new data came in.
-</para>
-
-<screenshot>
-<screeninfo>Complex Equation</screeninfo>
-<mediaobject>
-<imageobject>
-<imagedata fileref="Screenshot-kst-eq2.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>Complex Equation</phrase>
-</textobject>
-</mediaobject>
-</screenshot>
-
-</sect2>
-
-<sect2 id="Histograms">
-<title>Histograms</title>
-
-<para>
-  Histograms are data objects whose outputs are: 
-</para>
-<itemizedlist>
-  <listitem>
-    <para>
-      A vector (<literal>...:num</literal>) which contains the (optionally normalized) count of samples from the input vector which lie within each interval.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      A vector (<literal>...:bin</literal>) which contains the center of each interval for which the counts have been calculated.
-    </para>
-  </listitem>
-</itemizedlist>
-
-<para>
-  The input is: 
-</para>
-<itemizedlist>
-  <listitem>
-    <para>
-      A vector for which the histogram is calculated.
-    </para>
-  </listitem>
-</itemizedlist>
-
-<para>
-In the <guilabel>New Histogram</guilabel> dialog, the bins can be set manually, can be preset once by selecting <guilabel>Auto Bin</guilabel> or can be set to be automatically reset with each data update by selecting <guilabel>Real-time auto bin</guilabel>.
-</para>
-
-<para>
-    By selecting <guilabel>Bargraph</guilabel> in the dialog, the histogram can be shown in the standard bar-graph form, below.
-</para>
-
-<screenshot>
-<screeninfo>New Histogram</screeninfo>
-<mediaobject>
-<imageobject>
-<imagedata fileref="Screenshot-kst-new-histogram.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>New Histogram</phrase>
-</textobject>
-</mediaobject>
-</screenshot>
-
-<screenshot>
-<screeninfo>Histogram</screeninfo>
-<mediaobject>
-<imageobject>
-<imagedata fileref="Screenshot-kst-histogram.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>Histogram</phrase>
-</textobject>
-</mediaobject>
-</screenshot>
-
-</sect2>
-
-<sect2 id="power-spectra">
-<title>Power Spectra</title>
-
-<para>
-  Power Spectra are data objects whose outputs are: 
-</para>
-<itemizedlist>
-  <listitem>
-    <para>
-      A vector (<literal>...:psd</literal>) which contains the fft-based spectrum of the input
-  vector.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      A vector (<literal>...:f</literal>) which contains the centers of the corresponding
-  frequency bins.
-    </para>
-  </listitem>
-</itemizedlist>
-
-<para>
-  The input is: 
-</para>
-<itemizedlist>
-  <listitem>
-    <para>
-      A vector for which the power spectrum is calculated.  Uniform sampling is assumed.
-    </para>
-  </listitem>
-</itemizedlist>
-
-
-<para>
-  The following plot shows an example spectrum.  The plot has been converted to log-log mode (hit 'l' and 'g' in the plot window to toggle Y and X log axes respectively).
-</para>
-
-<screenshot>
-<screeninfo>Spectrum</screeninfo>
-<mediaobject>
-<imageobject>
-<imagedata fileref="Screenshot-kst-spectrum_log.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>Spectrum</phrase>
-</textobject>
-</mediaobject>
-</screenshot>
-
-
-<para>
-  The spectrum dialog (select <guimenuitem>Power Spectrum</guimenuitem> from the <guimenu>Create</guimenu> menu) used to create this plot is shown below:
-</para>
-
-<screenshot>
-<screeninfo>New Spectrum Dialog</screeninfo>
-<mediaobject>
-<imageobject>
-<imagedata fileref="Screenshot-kst-new-spectrum.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>The New Spectrum Dialog</phrase>
-</textobject>
-</mediaobject>
-</screenshot>  
-
-<para> 
-  The dialog entries are as follows:
-</para>
-
 <variablelist>
 <varlistentry>
-<term>
-<guilabel>Data vector</guilabel>
-</term>
+<term><guilabel>Comment indicators</guilabel></term>
 <listitem>
 <para>
-The data vector to create a power spectrum from.
+&kst; skips lines that begin with any of these characters.
 </para>
 </listitem>
 </varlistentry>
-
 <varlistentry>
-<term>
-<guilabel>Remove Mean</guilabel>
-</term>
+<term><guilabel>Decimal Separator</guilabel></term>
 <listitem>
 <para>
-Remove a constant from the input vector to make it mean zero before calculating the spectrum.
+Choose <guilabel>Comma</guilabel> for files with numbers such as 10,1.
 </para>
 </listitem>
 </varlistentry>
-
 <varlistentry>
-<term>
-<guilabel>Apodize</guilabel>
-</term>
+<term><guilabel>Fixed Width</guilabel></term>
 <listitem>
 <para>
-Apodize the data with the selected function before calculating the power spectrum to reduce
-bin to bin leakage.  The default is a Hanning Window.
+For files whose columns all have the same width, with nothing between them.
 </para>
 </listitem>
 </varlistentry>
-
 <varlistentry>
-<term>
-<guilabel>Interleaved average</guilabel> and <guilabel>FFT Length</guilabel>
-</term>
+<term><guilabel>Limit Buffer Size</guilabel> and <guilabel>Use threads</guilabel></term>
 <listitem>
 <para>
-  When <guilabel>Interleaved average</guilabel> is not set, the spectrum is based on an FFT 
-  whose length is power of two larger or equal to the length of the input vector.  The remaining points are zero padded.  For cases like this, apodization and mean removal is quite important.
-</para>
-<para>
-  When <guilabel>Interleaved average</guilabel> is set, the spectrum is based on the average of FFTs of length <literal>2^x</literal> where <literal>x</literal> is specified by the <guilabel>FFT Length</guilabel> entry, interleaved such that no zero padding is required.  Choosing this option reduces the noise of the spectrum, at the cost of reduced resolution.
+These control how large files are read. They limit the memory used at once,
+and read with several processor cores.
 </para>
 </listitem>
 </varlistentry>
-
 <varlistentry>
-<term>
-<guibutton>Sample rate</guibutton>
-</term>
+<term><guilabel>Always accept files matching</guilabel></term>
 <listitem>
 <para>
-The frequency bin output vector (<literal>...:f</literal>) will be calculated assuming the input vector was uniformly sampled at this sample rate.</para>
+Treat files whose names match this pattern as ASCII, whatever they look like.
+</para>
 </listitem>
 </varlistentry>
-
 <varlistentry>
-<term>
-<guilabel>Data units</guilabel> and <guilabel>Rate units</guilabel>
-</term>
+<term><guilabel>Interpret empty value as</guilabel></term>
 <listitem>
 <para>
-Auto-generating axes labels for plots will be based on these units.
+What to use where a value is missing: zero, NaN (which leaves a gap in the
+plot), or the previous value.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Date/Time Interpretation</guilabel></term>
+<listitem>
+<para>
+Says that a field holds the time. See <link linkend="timefields">Time</link>.
 </para>
 </listitem>
 </varlistentry>
 </variablelist>
+<para>
+&kst; remembers these settings for this file. To use them for new files too,
+select <guilabel>Apply these settings as default</guilabel>. To forget the
+settings of all files, choose
+<menuchoice><guimenu>Settings</guimenu><guimenuitem>Clear datasource
+settings</guimenuitem></menuchoice>.
+</para>
+</sect2>
+
+
+<sect2 id="timefields">
+<title>Time</title>
+<para>
+If &kst; knows which field of a file holds the time, you can choose data by
+time instead of by frame. Some data sources say so themselves. For an ASCII
+file, select <guilabel>Date/Time Interpretation</guilabel> in its settings,
+choose the field, and say what it contains:
+</para>
+<itemizedlist>
+<listitem>
+<para>
+<guilabel>C Time</guilabel>: seconds since the start of 1970, UTC.
+</para>
+</listitem>
+<listitem>
+<para>
+<guilabel>Seconds</guilabel>: seconds since the time given under
+<guilabel>Offset</guilabel>. Choose there a date and time, the date of the
+file, or a number of seconds.
+</para>
+</listitem>
+<listitem>
+<para>
+<guilabel>Index with frequency</guilabel>: the row number, at so many rows per
+second.
+</para>
+</listitem>
+<listitem>
+<para>
+<guilabel>Formatted String</guilabel>: text such as <literal>2026-12-24
+13:05:00</literal>. Give its format with the letters listed in the dialog;
+that example is <literal>yyyy-MM-dd hh:mm:ss</literal>.
+</para>
+</listitem>
+</itemizedlist>
+<para>
+To show dates and times along an axis, right-click the plot, choose
+<guimenuitem>Edit</guimenuitem>, and select <guilabel>Interpret as</guilabel>
+on the page for that axis. &kst; understands C time, years, Julian dates and
+several others, can show them in a number of formats, and can use the time
+zone you choose.
+</para>
+</sect2>
+
+
+<sect2 id="datarange">
+<title>Choosing the Data Range</title>
+<para>
+The <guilabel>Data Range</guilabel> settings appear wherever you choose
+vectors from a data source. They decide which part of the source is read.
+</para>
+<variablelist>
+<varlistentry>
+<term><guilabel>Start</guilabel>, <guilabel>Last</guilabel> and <guilabel>Range</guilabel></term>
+<listitem>
+<para>
+The first and last frames to read, and how many. Change one, and &kst; adjusts
+the others.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Count from end</guilabel></term>
+<listitem>
+<para>
+Read the last <guilabel>Range</guilabel> frames. As the file grows, the plot
+scrolls along with it. This is the usual choice for watching live data.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Read to end</guilabel></term>
+<listitem>
+<para>
+Read from <guilabel>Start</guilabel> to the end of the file. The plot grows
+with the file.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Read 1 sample per</guilabel></term>
+<listitem>
+<para>
+Read only one sample in this many frames, to make very long files quicker to
+handle. Select <guilabel>Boxcar filter first</guilabel> to average the frames
+instead of skipping them, which avoids aliasing.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+<para>
+The boxes at the right set the units. They are frames (or rows, for ASCII
+files), and also any <link linkend="timefields">time fields</link> the source
+has. When it has one, you can type times directly: a time such as
+<literal>2026-12-24T13:05:00Z</literal>, or a length of time such as
+<literal>1h30m</literal> or <literal>2d12h</literal>. &kst; switches to the
+right units by itself. The small buttons beside the boxes convert what you
+typed between numbers, dates and lengths of time.
+</para>
+<para>
+To change the range of vectors you have already plotted, choose
+<menuchoice><guimenu>Range</guimenu><guimenuitem>Change Data Sample
+Range...</guimenuitem></menuchoice> or press <keycap>J</keycap>. Select the
+vectors, set the range, and click <guilabel>Apply</guilabel>:
+</para>
+<screenshot>
+<screeninfo>Changing the data range of three vectors</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-changerange.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>Changing the data range of three vectors</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+</sect2>
+
+
+<sect2 id="livedata">
+<title>Watching Live Data</title>
+<para>
+&kst; keeps checking the files you have plotted, and updates every plot,
+spectrum, fit and label when data are added. How it checks is set by
+<guilabel>Update type</guilabel> where you choose the file:
+</para>
+<itemizedlist>
+<listitem>
+<para>
+<guilabel>Time Interval</guilabel> looks at regular intervals. It works
+everywhere, including with files on other computers.
+</para>
+</listitem>
+<listitem>
+<para>
+<guilabel>Change Detection</guilabel> waits for the system to report a change.
+It is suited to local files.
+</para>
+</listitem>
+<listitem>
+<para>
+<guilabel>No Update</guilabel> reads the file once.
+</para>
+</listitem>
+</itemizedlist>
+<para>
+The <menuchoice><guimenu>Settings</guimenu><guimenuitem>Configure
+&kst;</guimenuitem></menuchoice> dialog sets the shortest time between
+updates.
+</para>
+<para>
+The <guimenuitem>Range</guimenuitem> menu, and the toolbar buttons beside it,
+move through the data of the whole tab:
+</para>
+<informaltable>
+<tgroup cols="3">
+<thead>
+<row>
+<entry>Action</entry>
+<entry>Shortcut</entry>
+<entry>What it does</entry>
+</row>
+</thead>
+<tbody>
+<row>
+<entry><guimenuitem>Count from End</guimenuitem></entry>
+<entry><keycap>End</keycap></entry>
+<entry>Follow the newest data, keeping the length of the range.</entry>
+</row>
+<row>
+<entry><guimenuitem>Read to End</guimenuitem></entry>
+<entry><keycombo action="simul">&Shift;<keycap>End</keycap></keycombo></entry>
+<entry>Keep the start, and read everything after it.</entry>
+</row>
+<row>
+<entry><guimenuitem>Pause</guimenuitem></entry>
+<entry><keycap>P</keycap></entry>
+<entry>Stop updating, so that you can look at something. Press <keycap>P</keycap> again to continue.</entry>
+</row>
+<row>
+<entry><guimenuitem>Back One Screen</guimenuitem> and <guimenuitem>Forward One Screen</guimenuitem></entry>
+<entry><keycap>PgUp</keycap> and <keycap>PgDn</keycap></entry>
+<entry>Read the previous or next stretch of data, of the same length.</entry>
+</row>
+<row>
+<entry><guimenuitem>Back 1/5th Screen</guimenuitem> and <guimenuitem>Forward 1/5th Screen</guimenuitem></entry>
+<entry></entry>
+<entry>Move by a fifth of that length.</entry>
+</row>
+<row>
+<entry><guimenuitem>Change Data Sample Range...</guimenuitem></entry>
+<entry><keycap>J</keycap></entry>
+<entry>Choose the range exactly.</entry>
+</row>
+</tbody>
+</tgroup>
+</informaltable>
+<para>
+Note the difference between these and zooming. Zooming and scrolling with the
+arrow keys change your view of the data that &kst; has read; the
+<guimenuitem>Range</guimenuitem> menu changes which data it reads.
+</para>
+<para>
+If a file has been replaced rather than added to, choose
+<menuchoice><guimenu>File</guimenu><guimenuitem>Reload All Data
+Sources</guimenuitem></menuchoice>.
+</para>
+</sect2>
+
+
+<sect2 id="changedatafile">
+<title>Using a Different File</title>
+<para>
+Suppose you have arranged plots of one night's data, and want the same plots
+for the next night. Choose
+<menuchoice><guimenu>Tools</guimenu><guimenuitem>Change Data
+File</guimenuitem></menuchoice> or press <keycap>F</keycap>:
+</para>
+<screenshot>
+<screeninfo>Changing the data file</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-changefile.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>Changing the data file</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+Select the vectors to change, and the new file. <guilabel>Change selected
+vectors and matrices</guilabel> replaces the data in your plots.
+<guilabel>Duplicate selected vectors and matrices</guilabel> adds the new data
+and keeps the old; with <guilabel>Duplicate derived objects</guilabel> &kst;
+also copies the curves, spectra and so on that depend on them, so that you can
+compare the two files in the same plots.
+<menuchoice><guimenu>Tools</guimenu><guimenuitem>Assign Curve Color per
+File</guimenuitem></menuchoice> then gives the curves from each file their own
+color.
+</para>
+</sect2>
+
+</sect1>
+
+
+<sect1 id="datamanager">
+<title>The Data Manager</title>
+<para>
+The Data Manager lists everything in the session: data sources, vectors,
+curves, spectra, fits and the rest. Open it with
+<menuchoice><guimenu>Tools</guimenu><guimenuitem>Data
+Manager</guimenuitem></menuchoice>, <keycap>D</keycap>, or
+<inlinemediaobject><imageobject><imagedata fileref="Icon-kst-datamanager.png"
+format="PNG"/></imageobject></inlinemediaobject> in the toolbar.
+</para>
+<screenshot>
+<screeninfo>The Data Manager</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-datamanager.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>The Data Manager</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<itemizedlist>
+<listitem>
+<para>
+To change an object, double-click it.
+</para>
+</listitem>
+<listitem>
+<para>
+Objects that produce vectors, such as spectra, can be expanded to show them.
+</para>
+</listitem>
+<listitem>
+<para>
+Right-click an object for what you can do with it, such as making a curve or a
+spectrum from a vector, or adding a curve to a plot.
+</para>
+</listitem>
+<listitem>
+<para>
+With many objects, type part of a name in the box at the top to list only
+those that match.
+</para>
+</listitem>
+</itemizedlist>
+<para>
+<guilabel>Delete</guilabel> removes the selected object, <emphasis>and
+everything that depends on it</emphasis>: if you delete a vector, its curves,
+spectra and equations go too. <guilabel>Purge</guilabel> removes everything
+that is not used in any plot or label. Neither can be undone.
+</para>
+</sect1>
+
+
+<sect1 id="datatypes">
+<title>Data Types</title>
+<para>
+A plot in &kst; is built from a chain of objects. There are five kinds:
+</para>
+<itemizedlist>
+<listitem>
+<para>
+<emphasis>Data sources</emphasis> are the files and other places that data
+come from.
+</para>
+</listitem>
+<listitem>
+<para>
+<emphasis>Primitives</emphasis> hold data: vectors (lists of numbers),
+matrices (tables of numbers), scalars (single numbers) and strings.
+</para>
+</listitem>
+<listitem>
+<para>
+<emphasis>Data objects</emphasis> calculate. They take primitives as input and
+make new ones. Equations, histograms, spectra, fits, filters and other plugins
+are all data objects.
+</para>
+</listitem>
+<listitem>
+<para>
+<emphasis>Relations</emphasis> say how data are to be drawn: curves draw
+vectors, and images draw matrices.
+</para>
+</listitem>
+<listitem>
+<para>
+<emphasis>View items</emphasis> are what you see in the window: plots, labels,
+lines, pictures and so on. Plots show relations.
+</para>
+</listitem>
+</itemizedlist>
+<para>
+The filter in the <link linkend="tutorial-filters">tutorial</link> is a good
+example. These are the objects behind that plot:
+</para>
+<screenshot>
+<screeninfo>The objects behind a plot of data and a filtered copy</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Diagram-datatypes-example.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>The objects behind a plot of data and a filtered copy</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+The plot shows two curves. The first draws two data vectors,
+<literal>INDEX</literal> and <literal>Column 2</literal>, which come from the
+data source. The second draws <literal>INDEX</literal> and the output of the
+low pass filter. The filter's input is <literal>Column 2</literal>, along with
+two scalars: the order and the cutoff.
+</para>
+<para>
+The Data Manager shows the same objects. The two scalars are left out, because
+you typed them as plain numbers in the filter's dialog:
+</para>
+<screenshot>
+<screeninfo>The Data Manager for the filter example</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-datamanager2.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>The Data Manager for the filter example</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+Chains can be as long as you like. You could make a histogram of the filter's
+output, for instance, or a fit to the histogram. When new data arrive,
+everything along the chain is updated.
+</para>
+
+<sect2 id="objectnames">
+<title>Names</title>
+<para>
+Each object has a short name that never changes, such as
+<literal>V2</literal>, and a descriptive name such as <literal>Column
+2</literal>. &kst; usually shows both: <literal>Column 2 (V2)</literal>. &kst;
+makes the descriptive names from the fields and files involved, and keeps them
+up to date. To choose your own, turn off <guilabel>Auto</guilabel> at the top
+of the object's dialog and type a name.
+</para>
+</sect2>
+
+
+<sect2 id="vectors">
+<title>Vectors</title>
+<para>
+Vectors are ordered lists of numbers. They supply the X and Y values of
+curves, and the input of data objects. There are four kinds, and all can be
+used in the same way:
+</para>
+<itemizedlist>
+<listitem>
+<para>
+<emphasis>Data vectors</emphasis> are read from a data source.
+</para>
+</listitem>
+<listitem>
+<para>
+<emphasis>Generated vectors</emphasis> are evenly spaced numbers between two
+limits.
+</para>
+</listitem>
+<listitem>
+<para>
+<emphasis>Editable vectors</emphasis> are filled in by a <link
+linkend="scripting">script</link>.
+</para>
+</listitem>
+<listitem>
+<para>
+<emphasis>Output vectors</emphasis> are made by data objects.
+</para>
+</listitem>
+</itemizedlist>
+<para>
+To create a data vector or a generated vector, choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Vector</guimenuitem></menuchoice>,
+or click <inlinemediaobject><imageobject><imagedata
+fileref="Icon-kst-vectornew.png"
+format="PNG"/></imageobject></inlinemediaobject> beside any box where you
+select a vector. <inlinemediaobject><imageobject><imagedata
+fileref="Icon-kst-vectoredit.png"
+format="PNG"/></imageobject></inlinemediaobject> edits the vector that is
+selected there. To see the numbers in a vector, choose
+<menuchoice><guimenu>View</guimenu><guimenuitem>Vectors</guimenuitem></menuchoice>.
+</para>
+</sect2>
+
+
+<sect2 id="scalars">
+<title>Scalars</title>
+<para>
+Scalars are single numbers. You can use them in equations, as settings for
+plugins, and in <link linkend="labels">labels</link>. Choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Scalar</guimenuitem></menuchoice>
+to make one in these ways:
+</para>
+<itemizedlist>
+<listitem>
+<para>
+<guilabel>Generate</guilabel>: type the value yourself.
+</para>
+</listitem>
+<listitem>
+<para>
+<guilabel>Read from data source</guilabel>: read a scalar field from a file.
+Most sources have at least <literal>FRAMES</literal>, the number of frames in
+the file.
+</para>
+</listitem>
+<listitem>
+<para>
+<guilabel>Read from data vector</guilabel>: read a single sample of a vector
+field. Select <guilabel>last frame</guilabel> to follow the newest value.
+</para>
+</listitem>
+</itemizedlist>
+<para>
+Data objects make scalars too, such as the parameters of a fit. And every
+vector comes with these, which are especially useful in labels:
+</para>
+<informaltable>
+<tgroup cols="2">
+<thead>
+<row>
+<entry>Scalar</entry>
+<entry>Meaning</entry>
+</row>
+</thead>
+<tbody>
+<row>
+<entry><literal>NS</literal></entry>
+<entry>The number of samples.</entry>
+</row>
+<row>
+<entry><literal>First</literal>, <literal>Last</literal></entry>
+<entry>The first and last samples.</entry>
+</row>
+<row>
+<entry><literal>Min</literal>, <literal>Max</literal></entry>
+<entry>The smallest and largest values.</entry>
+</row>
+<row>
+<entry><literal>iMin</literal>, <literal>iMax</literal></entry>
+<entry>The positions of the smallest and largest values. The first sample is at 0.</entry>
+</row>
+<row>
+<entry><literal>MinPos</literal></entry>
+<entry>The smallest value greater than zero.</entry>
+</row>
+<row>
+<entry><literal>Mean</literal></entry>
+<entry>The mean.</entry>
+</row>
+<row>
+<entry><literal>Sigma</literal></entry>
+<entry>The standard deviation.</entry>
+</row>
+<row>
+<entry><literal>Rms</literal></entry>
+<entry>The square root of the mean of the squares.</entry>
+</row>
+<row>
+<entry><literal>Sum</literal>, <literal>SumSquared</literal></entry>
+<entry>The sum of the values, and of their squares.</entry>
+</row>
+</tbody>
+</tgroup>
+</informaltable>
+<para>
+Their names are made from the vector's name. The last sample of <literal>Az
+(V2)</literal>, for example, is called something like <literal>Az:Last
+(X18)</literal>.
+</para>
+</sect2>
+
+
+<sect2 id="strings">
+<title>Strings</title>
+<para>
+Strings are pieces of text, either typed or read from a data source that
+provides them. They can be shown in labels. Choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>String</guimenuitem></menuchoice>
+to make one.
+</para>
+</sect2>
+
+
+<sect2 id="curves">
+<title>Curves</title>
+<para>
+A curve draws one vector against another. If the two have different lengths,
+&kst; lines up their first and last samples, and interpolates the shorter one.
+</para>
+<para>
+The Data Wizard and the dialogs of data objects create curves for you. To make
+one yourself, choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Curve</guimenuitem></menuchoice>:
+</para>
+<screenshot>
+<screeninfo>The New Curve dialog</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-newcurve.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>The New Curve dialog</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+Under <guilabel>Curve Contents</guilabel>, choose the X and Y vectors. You can
+also choose vectors of error bars, separately for each direction if they
+differ.
+</para>
+<para>
+<guilabel>Appearance</guilabel> sets how the curve looks.
+<guilabel>Lines</guilabel>, <guilabel>Points</guilabel> and
+<guilabel>Bargraph</guilabel> can be combined. <guilabel>Head</guilabel> marks
+the newest point, which is useful with live data. <guilabel>Weight</guilabel>
+is the width of lines and <guilabel>Size</guilabel> the size of the points,
+both in points like the size of a font. When a curve has many thousands of
+points, <guilabel>Point Density</guilabel> draws only some of them, to keep
+the plot readable.
+</para>
+<screenshot>
+<screeninfo>The same data drawn in six ways</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-curvedemo.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>The same data drawn in six ways</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+<guilabel>Placement</guilabel> says which plot the curve goes in. You can add
+it to an existing plot, or make a new one, in this tab or a new one. The same
+two boxes appear in the dialogs of data objects, and work in the same way.
+</para>
+<para>
+Select <guilabel>Ignore in automatic axes range calculations</guilabel> if the
+plot should not zoom out to show all of this curve.
+</para>
+<para>
+Two tools help when a plot has many curves.
+<menuchoice><guimenu>Tools</guimenu><guimenuitem>Differentiate
+Curves</guimenuitem></menuchoice> gives each curve its own combination of
+color, line style, width and point style.
+<menuchoice><guimenu>Tools</guimenu><guimenuitem>Assign Curve Color per
+File</guimenuitem></menuchoice> colors curves by the file they come from.
+</para>
+</sect2>
+
+
+<sect2 id="equations">
+<title>Equations</title>
+<para>
+An equation calculates a new vector, sample by sample, from other vectors and
+scalars. Choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Equation</guimenuitem></menuchoice>,
+type the equation, and choose the vector that <literal>x</literal> stands for.
+Here <literal>x</literal> is a generated vector of 1000 numbers from -10 to
+10:
+</para>
+<screenshot>
+<screeninfo>An equation</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-newequation.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>An equation</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<screenshot>
+<screeninfo>The resulting plot</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-sinx_x.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>The resulting plot</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+&kst; checks the equation as you type, and says what is wrong if it cannot be
+calculated.
+</para>
+<para>
+To use any other vector or scalar, put its name in square brackets, as in
+<literal>[Column 2 (V2)]</literal>. When you type <literal>[</literal>, &kst;
+offers a list of the scalars and vectors you can use; it also completes the
+names of functions. <keycap>Esc</keycap> closes the list. A single sample of a
+vector is written <literal>[V2[10]]</literal>, which counts from 0.
+</para>
+<para>
+If the vectors have different lengths, the result is as long as the longest,
+when <guilabel>Interpolate to highest resolution vector</guilabel> is
+selected.
+</para>
+
+<sect3 id="equation-syntax">
+<title>Operators and Functions</title>
+<para>
+These are the operators, from the first to be applied to the last:
+</para>
+<informaltable>
+<tgroup cols="2">
+<thead>
+<row>
+<entry>Operators</entry>
+<entry>Meaning</entry>
+</row>
+</thead>
+<tbody>
+<row>
+<entry><literal>^</literal></entry>
+<entry>Power. <literal>2^3^2</literal> is 2^(3^2).</entry>
+</row>
+<row>
+<entry><literal>-</literal> <literal>!</literal></entry>
+<entry>Minus sign, and logical not. <literal>-2^2</literal> is -4.</entry>
+</row>
+<row>
+<entry><literal>*</literal> <literal>/</literal> <literal>%</literal></entry>
+<entry>Multiply, divide, and remainder.</entry>
+</row>
+<row>
+<entry><literal>+</literal> <literal>-</literal> <literal>&amp;</literal> <literal>|</literal></entry>
+<entry>Add and subtract; bitwise and, and bitwise or, of whole numbers.</entry>
+</row>
+<row>
+<entry><literal>&lt;</literal> <literal>&lt;=</literal> <literal>&gt;</literal> <literal>&gt;=</literal> <literal>==</literal> <literal>!=</literal></entry>
+<entry>Comparisons. They give 1 for true and 0 for false.</entry>
+</row>
+<row>
+<entry><literal>&amp;&amp;</literal></entry>
+<entry>Logical and.</entry>
+</row>
+<row>
+<entry><literal>||</literal></entry>
+<entry>Logical or.</entry>
+</row>
+</tbody>
+</tgroup>
+</informaltable>
+<para>
+The functions, which can be typed in capitals or small letters, are:
+</para>
+<itemizedlist>
+<listitem>
+<para>
+With angles in radians: <literal>sin</literal>, <literal>cos</literal>,
+<literal>tan</literal>, <literal>sec</literal>, <literal>csc</literal>,
+<literal>cot</literal>, <literal>asin</literal>, <literal>acos</literal>,
+<literal>atan</literal> and <literal>atan2(y,x)</literal>.
+</para>
+</listitem>
+<listitem>
+<para>
+With angles in degrees: <literal>sind</literal>, <literal>cosd</literal>,
+<literal>tand</literal>, <literal>secd</literal>, <literal>cscd</literal>,
+<literal>cotd</literal>, <literal>asind</literal>, <literal>acosd</literal>
+and <literal>atand</literal>.
+</para>
+</listitem>
+<listitem>
+<para>
+Hyperbolic: <literal>sinh</literal>, <literal>cosh</literal> and
+<literal>tanh</literal>.
+</para>
+</listitem>
+<listitem>
+<para>
+<literal>exp</literal>, <literal>ln</literal> (natural logarithm) and
+<literal>log</literal> (base 10).
+</para>
+</listitem>
+<listitem>
+<para>
+<literal>abs</literal>, <literal>sqrt</literal> and <literal>cbrt</literal>
+(cube root).
+</para>
+</listitem>
+<listitem>
+<para>
+<literal>step</literal>: 1 if its argument is greater than 0, and otherwise 0.
+</para>
+</listitem>
+</itemizedlist>
+<para>
+The constants are <literal>PI</literal> and <literal>e</literal>.
+</para>
+<para>
+Comparisons are useful for selecting data. <literal>x*(x&gt;0)</literal>, for
+example, replaces the negative values of <literal>x</literal> with 0.
+</para>
+<warning>
+<para>
+Check the spelling of functions. &kst; does not report a function that it does
+not know, and the result is then 0.
+</para>
+</warning>
+</sect3>
+
+
+<sect3 id="equation-example">
+<title>Example: Removing One Signal from Another</title>
+<para>
+In the next figure, Column 2 contains a copy of the slow drift in Column 1. A
+linear fit to Column 2 against Column 1 (lower left) finds how much of it. The
+equation subtracts that much of Column 1 from Column 2, and leaves the signal
+we were after (lower right):
+</para>
+<screenshot>
+<screeninfo>Removing the drift from a signal</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-eq2Plots.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>Removing the drift from a signal</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+The equation uses two vectors, and a scalar made by the fit:
+</para>
+<screenshot>
+<screeninfo>An equation that uses two vectors and a scalar</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-eq2.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>An equation that uses two vectors and a scalar</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+If the vectors were being read from a growing file, then the fit, its slope,
+and the corrected signal would all be updated as the data arrived.
+</para>
+</sect3>
 
 </sect2>
+
+
+<sect2 id="Histograms">
+<title>Histograms</title>
+<para>
+A histogram counts how many samples of a vector fall in each of a number of
+equal intervals, called bins. Right-click a plot and open <guimenuitem>Create
+Histogram</guimenuitem>, or choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Histogram</guimenuitem></menuchoice>:
+</para>
+<screenshot>
+<screeninfo>The New Histogram dialog</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-new-histogram.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>The New Histogram dialog</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+Set the limits and number of the bins yourself, or click <guilabel>Auto
+Bin</guilabel> to have &kst; choose them once. With <guilabel>Real-time auto
+bin</guilabel>, &kst; chooses them again whenever the data change.
+<guilabel>Y-axis Normalization</guilabel> scales the result: the number of
+samples in each bin, the fraction or percentage of all samples, or relative to
+the highest bin.
+</para>
+<screenshot>
+<screeninfo>A histogram, drawn as bars</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-histogram.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>A histogram, drawn as bars</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+The outputs are the centers of the bins (<literal>:bin</literal>) and the
+counts (<literal>:num</literal>).
+</para>
+</sect2>
+
+
+<sect2 id="power-spectra">
+<title>Power Spectra</title>
+<para>
+A power spectrum shows how the variation of a signal is spread over frequency.
+The samples must be evenly spaced in time; for data that are not, see the
+<link linkend="plugin-periodogram">Periodogram</link> plugin. Right-click a
+plot and open <guimenuitem>Create Spectrum</guimenuitem>, or choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Power
+Spectrum</guimenuitem></menuchoice>:
+</para>
+<screenshot>
+<screeninfo>The New Power Spectrum dialog</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-new-spectrum.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>The New Power Spectrum dialog</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<variablelist>
+<varlistentry>
+<term><guilabel>Remove mean</guilabel></term>
+<listitem>
+<para>
+Subtract the mean of the data first.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Apodize</guilabel> and <guilabel>Function</guilabel></term>
+<listitem>
+<para>
+Taper the ends of each section of data, so that strong signals do not spill
+over into other frequencies. This is nearly always a good idea. &kst;'s own
+window is the default. The others are Bartlett, Blackman, Connes, cosine,
+Gaussian, Hamming, Hann and Welch.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Interleaved average</guilabel> and <guilabel>FFT length</guilabel></term>
+<listitem>
+<para>
+Split the data into overlapping sections of 2^n samples, and average their
+spectra. Shorter sections give a smoother spectrum, but with less detail at
+low frequencies. When this is off, &kst; makes one spectrum of all of the
+data, padded with zeros to a power of two.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Sample rate</guilabel></term>
+<listitem>
+<para>
+The number of samples per unit of time. It sets the scale of the frequency
+axis, and of spectral densities.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Vector units</guilabel> and <guilabel>Rate units</guilabel></term>
+<listitem>
+<para>
+Used only to label the axes.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Output</guilabel></term>
+<listitem>
+<para>
+Amplitude or power, as a spectral density (per unit of frequency) or as a
+spectrum. Use a density to measure noise, and a spectrum to measure the size
+of a sine wave.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+<screenshot>
+<screeninfo>A power spectrum with logarithmic axes</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-spectrum_log.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>A power spectrum with logarithmic axes</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+Spectra are usually easier to read with logarithmic axes: press
+<keycap>L</keycap> and <keycap>G</keycap> in the plot.
+</para>
+<para>
+The outputs are the spectrum (<literal>:psd</literal>) and the frequencies
+(<literal>:f</literal>).
+</para>
+</sect2>
+
+
+<sect2 id="spectrograms">
+<title>Spectrograms</title>
+<para>
+A spectrogram shows how a spectrum changes with time. &kst; splits the vector
+into pieces, calculates the spectrum of each, and draws them side by side as
+an image. Here one tone rises steadily while another wanders:
+</para>
+<screenshot>
+<screeninfo>A spectrogram of two tones in noise</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-spectrogram.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>A spectrogram of two tones in noise</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+Choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Spectrogram</guimenuitem></menuchoice>:
+</para>
+<screenshot>
+<screeninfo>The New Spectrogram dialog</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-newspectrogram.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>The New Spectrogram dialog</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+<guilabel>Window size</guilabel> is the number of samples in each piece. A
+larger window separates frequencies better, but blurs changes in time. The
+other settings are those of a <link linkend="power-spectra">power
+spectrum</link>, and <guilabel>Color palette</guilabel> sets the colors of the
+<link linkend="images">image</link>.
+</para>
+</sect2>
+
 
 <sect2 id="fits">
 <title>Fits</title>
 <para>
-  Fits are data objects whose outputs are: 
+A fit finds the parameters of a function that best describe a curve. &kst; can
+fit lines, polynomials, exponentials, Gaussians, Lorentzians, sinusoids and
+others; they are all described in the <link linkend="fitplugins">plugin
+reference</link>.
 </para>
-<itemizedlist>
-  <listitem>
-    <para>
-      A vector (<literal>...:Fit</literal>) which is the fit to the data, evaluated at the X value corresponding to each input Y point.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      A vector (<literal>...:Residuals</literal>) which is the difference between the input Y vector and the fit.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-        One or more named scalars which correspond to the fit parameters.  For example, for linear fits, the scalars are <literal>...:Intercept</literal> and <literal>...:Gradient</literal>.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-        A scalar (<literal>...:chi^2/nu</literal> which holds the reduced chi squared of the fit.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      A vector (<literal>...:Covariance</literal>) which holds the Covariance matrix of the fit in an arbitrary order.  Because the parameters are listed in an arbitrary order, this vector is not currently particularly useful.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      A vector (<literal>...:Parameters</literal>) which is a list of the fit parameters in some arbitrary order.  This vector is rarely useful and may be removed in the future.  The named parameter scalars are a much more useful interface to the fit parameters.
-    </para>
-  </listitem>
-</itemizedlist>
-
 <para>
-  The inputs are: 
+The easiest way is to right-click a plot, open <guimenuitem>Create
+Fit</guimenuitem>, and choose the curve:
 </para>
-<itemizedlist>
-  <listitem>
-    <para>
-      A vector which is to be fit to. (The Y axis vector)
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      A vector which is used to generate the X values corresponding to the Y vector.  Note that if the X vector is not the same length as the Y vector, then the X vector will be resampled to have the same number of points as the Y vector in order to generate a series of (X, Y) pairs.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      If a weighted fit is chosen: A vector which describes the error bars for the Y vector.
-    </para>
-  </listitem>
-</itemizedlist>
-
-<para>
-  A number of fits are available in kst, including weighted (in which the error bar for each Y value is specified) and unweighted fits to lines, polynomials, Gaussians, Lorentians, and exponentials.
-</para>
-
-<para>
-  The easiest way to create a fit is by selecting <guimenuitem>Create fit</guimenuitem> from the
-  plot context menu (right click in the plot, and then selecting the curve you would like to fit.  The following dialog will appear.
-</para>
-
 <screenshot>
-<screeninfo>New Spectrum Dialog</screeninfo>
+<screeninfo>The fit dialog</screeninfo>
 <mediaobject>
 <imageobject>
-<imagedata fileref="Screenshot-kst-fitdialog.png" format="PNG" />
+<imagedata fileref="Screenshot-kst-fitdialog.png" format="PNG"/>
 </imageobject>
 <textobject>
-<phrase>The Create Fit Dialog</phrase>
+<phrase>The fit dialog</phrase>
 </textobject>
 </mediaobject>
-</screenshot>  
-
+</screenshot>
 <para>
-  A linear fit has been selected in the <guilabel>Plugin Selection</guilabel> combo box. The X and Y vectors have been automatically selected from the curve which was selected and can not be changed.  The curve properties and placement of the automatically generated curve can be selected as usual.
+Choose the function under <guilabel>Plugin Selection</guilabel>. The vectors
+come from the curve you chose. When you click <guilabel>OK</guilabel>, &kst;
+draws the fit in the same plot, and gives you a label that shows the
+parameters. Click where you want to put it.
 </para>
-
+<screenshot>
+<screeninfo>A linear fit and its label</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-fitted.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>A linear fit and its label</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
 <para>
-  When <guibutton>Ok</guibutton> has been selected, the curve is placed in the selected plot, and a label with the fit parameters is automatically created.  Click the mouse wherever you want the label to go.
+You can also choose a fit from
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Fit
+Plugin</guimenuitem></menuchoice> and select the vectors yourself. In that
+case &kst; makes no curve, so add one with
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Curve</guimenuitem></menuchoice>.
 </para>
-
 <para>
-  You can also create a fit plugin by selecting the appropriate fit from the <guimenu>Fit plugin</guimenu> submenu in the <guimenu>Create</guimenu> menu.  With this dialog you can select the input vectors, but it does not automatically create a curve.  You will have to create a curve by hand by selecting <guimenu>Curve</guimenu> in the <guimenu>Create</guimenu> menu.
+The fits produce:
 </para>
-
+<variablelist>
+<varlistentry>
+<term><literal>Fit</literal></term>
+<listitem>
+<para>
+The fitted function, at the X position of each sample.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><literal>Residuals</literal></term>
+<listitem>
+<para>
+The data minus the fit. Plot them to see what the fit has missed.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term>The parameters</term>
+<listitem>
+<para>
+One scalar for each, such as <literal>Intercept</literal> and
+<literal>Gradient</literal>. Use them in labels and equations.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><literal>chi^2/nu</literal></term>
+<listitem>
+<para>
+How well the function fits. See <link linkend="fitplugins">About the
+Fits</link>.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><literal>Parameters</literal> and <literal>Covariance</literal></term>
+<listitem>
+<para>
+The same parameters as a vector, and their covariance matrix, row by row.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+<para>
+A <emphasis>weighted</emphasis> fit also takes a vector of weights, one for
+each sample, so that uncertain samples count for less. Not all of the fits use
+the weights in the same way: see <link linkend="fitplugins">About the
+Fits</link>.
+</para>
 </sect2>
+
 
 <sect2 id="filters">
 <title>Filters</title>
 <para>
-  Filters are data objects whose output is: 
+A filter makes a changed copy of a vector: smoothed, differentiated, or with
+spikes removed, for example. Right-click a plot, open <guimenuitem>Create
+Filter</guimenuitem>, and choose the curve, as shown in the <link
+linkend="tutorial-filters">tutorial</link>. You can also choose one from
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Filter
+Plugin</guimenuitem></menuchoice>, and add a curve of the result yourself.
+</para>
+<para>
+These are some of the most useful:
 </para>
 <itemizedlist>
-  <listitem>
-    <para>
-      A vector (<literal>...:Filtered</literal>) which is the same size as the input vector.
-    </para>
-  </listitem>
+<listitem>
+<para>
+To smooth data or remove slow drifts, use the low pass, high pass, band pass
+and band stop filters. They do not shift features in time.
+</para>
+</listitem>
+<listitem>
+<para>
+For running averages, use <guimenuitem>Moving Average</guimenuitem>,
+<guimenuitem>Moving Median</guimenuitem> or the boxcar filters.
+</para>
+</listitem>
+<listitem>
+<para>
+To integrate, use <guimenuitem>Cumulative Sum</guimenuitem>. To differentiate,
+use <guimenuitem>Fixed Step Differentiation</guimenuitem>. Set the step to the
+time between samples.
+</para>
+</listitem>
+<listitem>
+<para>
+To remove the jumps in an angle that wraps around at 360°, use
+<guimenuitem>Unwind Filter</guimenuitem>. 359.5 followed by 0.5 becomes 359.5
+followed by 360.5.
+</para>
+</listitem>
+<listitem>
+<para>
+To remove spikes, use <guimenuitem>Despike Filter</guimenuitem>. To hide bad
+data that are marked in another vector, use <guimenuitem>Flag
+Filter</guimenuitem>.
+</para>
+</listitem>
 </itemizedlist>
-
 <para>
-  The inputs are: 
+All of them are described in the <link linkend="filterplugins">plugin
+reference</link>.
 </para>
-<itemizedlist>
-  <listitem>
-    <para>
-      A vector which is to be filtered.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      A number of numbers or scalars which are parameters for the filter.
-    </para>
-  </listitem>
-</itemizedlist>
-
 <para>
-  A number of filters are available in kst.  The band pass, band stop, high pass and low pass filters are conventional zero phase shift Fourier domain filters whose band edges follow the shape of a Butterworth filter.  A higher order filter is a steeper cutoff. 
+To filter several vectors in the same way, choose
+<menuchoice><guimenu>Tools</guimenu><guimenuitem>Filter
+Vectors</guimenuitem></menuchoice>. It can put the filtered vectors in your
+curves in place of the originals, or make copies of the curves.
 </para>
-
-<para>
-  Numerical Integrals can be created with the Cumulative Sum filter, and Numerical Derivatives with the Fixed Step Differentiation filter.  In both of these dX takes the size of the step between samples.
-</para>
-
-<para>
-  For fields such as angles which have (for example) a discontinuity at 360 degrees, the Unwind Filter can be used to make the signal continuous.  So if the unfiltered signal goes from 359.5 degrees to 0.5 degrees in consecutive samples, the filtered signal will go from 359.5 degrees to 360.5 degrees.
-</para>
-
-<para>
-  The Flag filter can be used to mask a vector with NaNs whenever certain bit patters in the flag field are true.
-</para>
-
-<para>
-  The easiest way to create a filter is by selecting <guimenuitem>Create filter</guimenuitem> from the
-  plot context menu (right click in the plot, and then selecting the curve you would like to fit.
-</para>
-
-<para>
-  You can also create a filter plugin by selecting the appropriate filter from the <guimenu>Filter plugin</guimenu> submenu in the <guimenu>Create</guimenu> menu.  With this dialog you can select the input vectors, but it does not automatically create a curve.  You will have to create a curve by hand by selecting <guimenu>Curve</guimenu> in the <guimenu>Create</guimenu> menu.
-</para>
-
 </sect2>
+
 
 <sect2 id="plugins">
 <title>Standard Plugins</title>
 <para>
-  Plugins that do not fit the requirements of being either fits are filters can be created from the <guimenu>Standard Plugin</guimenu> submenu in the <guimenu>Create</guimenu> menu.  They are not well documented.
+Plugins that are neither fits nor filters are in
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Standard
+Plugin</guimenuitem></menuchoice>. They include statistics, correlations,
+binning, interpolation and periodograms. See the <link
+linkend="standardplugins">plugin reference</link>.
 </para>
 </sect2>
 
@@ -1002,149 +1439,150 @@ Auto-generating axes labels for plots will be based on these units.
 <sect2 id="arrays">
 <title>Matrices</title>
 <para>
-Matrices are two dimensional tables of numbers.  They can be used as the inputs to Data Objects.  They are also used to define the values for Images.  While different types of Matrices are created in different ways, they can all be used in Data Objects or Images in the same way.
+Matrices are two-dimensional tables of numbers. You can draw them as <link
+linkend="images">images</link>. They are read from data sources, made by data
+objects such as spectrograms, or filled in by scripts. To read one from a
+file, choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Matrix</guimenuitem></menuchoice>,
+or click <inlinemediaobject><imageobject><imagedata
+fileref="Icon-kst-matrixnew.png"
+format="PNG"/></imageobject></inlinemediaobject> beside any box where you
+select a matrix:
 </para>
-
-<para>
-  
-<itemizedlist>
-<listitem>
-<para>
-  Data Matrices acquire their data from Data Sources (ie, data files).  They can be created from the <guimenuitem>Matrix</guimenuitem> option in the <guimenu>Create</guimenu> menu, or by selecting the
-  
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Icon-kst-matrixnew.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-
-  icon in any matrix selector (for example, in the Image dialog).
-</para>
-</listitem>
-<listitem>
-<para>
-  Editable Matrices have their data defined through the Python interface.  They can not be created or edited in the GUI.
-</para>
-</listitem>
-<listitem>
-<para>
-   Output Matrices are the output of data objects, such as Spectrograms.  
-</para>
-</listitem>
-</itemizedlist>
-</para>
-
 <screenshot>
-<screeninfo>New Matrix Dialog</screeninfo>
+<screeninfo>Reading a matrix from an image file</screeninfo>
 <mediaobject>
 <imageobject>
-<imagedata fileref="Screenshot-kst-newmatrix.png" format="PNG" />
+<imagedata fileref="Screenshot-kst-newmatrix.png" format="PNG"/>
 </imageobject>
 <textobject>
-<phrase>The New Matrix Dialog</phrase>
+<phrase>Reading a matrix from an image file</phrase>
 </textobject>
 </mediaobject>
-</screenshot>  
-
+</screenshot>
 <para>
-  Matrices can be read from:
+For a color image, <literal>GRAY</literal> is its brightness, and
+<literal>RED</literal>, <literal>GREEN</literal> and <literal>BLUE</literal>
+are its colors. For a stream of images, give the number of the
+<guilabel>Frame</guilabel>, or select <guilabel>Last Frame</guilabel> to show
+each new image as it arrives.
 </para>
-
 <para>
-<itemizedlist>
-
-  <listitem>
-    <para>
-      Any data file compatible with QImage - (jpg, png, tiff, bmp, gif, etc).  For color images, four 
-      matrices can be read: RED, GREEN, BLUE, and GRAY.
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      conventional 2D FITS images (if built with cfitsio).
-    </para>
-  </listitem>
-  <listitem>
-    <para>
-      BIT Image Streams (BIS) files.
-    </para>
-  </listitem>
-</itemizedlist>
+A matrix also has a position and a scale, which decide where an image of it
+appears on the axes. To change them, select <guilabel>Override Scaling and
+Translation</guilabel> and give the position of the first element and the size
+of the steps.
 </para>
-
-<para>
-The BIS data source can provide matrices from an image stream.  In these cases, the frame number can be selected when the Matrix is created.
-</para>
-
 </sect2>
+
 
 <sect2 id="images">
 <title>Images</title>
-
 <para>
-Images are used to create plottable objects from Matrices.  The pixels are directly mapped from the matrix.  ie, rows in the matrix are rows in the image.  Columns in the matrix are columns in the image.  The value of the Matrix sets the color of the pixel.
+An image draws a matrix as colors, contours, or both. Choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Image</guimenuitem></menuchoice>:
 </para>
-
-<para>
-  Images are typically created from selecting <guimenuitem>Image</guimenuitem> from the <guimenu>Create</guimenu> menu.  The Image dialog is shown below:
-</para>
-
 <screenshot>
-<screeninfo>New Image Dialog</screeninfo>
+<screeninfo>The New Image dialog</screeninfo>
 <mediaobject>
 <imageobject>
-<imagedata fileref="Screenshot-kst-new-image.png" format="PNG" />
+<imagedata fileref="Screenshot-kst-new-image.png" format="PNG"/>
 </imageobject>
 <textobject>
-<phrase>The New Image Dialog</phrase>
+<phrase>The New Image dialog</phrase>
 </textobject>
 </mediaobject>
-</screenshot>  
-
+</screenshot>
 <para>
-  A matrix has been read from a png file, and selected in the Matrix selector (<literal>GRAY (M1)</literal>).  A color map rather than a contour map has been selected, and a grey scale color pallet has been selected.  With <guilabel>Real-time auto threshold</guilabel> selected, the maximum value in the matrix will be set to the maximum value of the color pallet, and the minimum value in the matrix will be set to the minimum value of the color pallet.  All other values will be linearly interpolated.  Alternatively, the maximum and minimum values can be set once, either using <guilabel>Smart</guilabel>/<guilabel>Percentile</guilabel> tool, or by manually setting the thresholds.
+For a <emphasis>color map</emphasis>, choose a palette, and the values that
+its two ends stand for. With <guilabel>Real-time auto threshold</guilabel>,
+these are always the smallest and largest values in the matrix. Otherwise type
+them, or click <guilabel>Max/Min</guilabel> or <guilabel>Smart</guilabel>.
+<guilabel>Smart</guilabel> leaves out the given percentage of extreme values,
+so that a few very bright elements do not hide everything else.
 </para>
-
 <para>
-  The resulting image is shown below.  Note that, by default, the image will automatically fill the plot window, and will not preserve aspect ratio.
+For a <emphasis>contour map</emphasis>, set the number of contours, their
+color and their weight. With variable weight, higher contours are drawn with
+thicker lines.
 </para>
-
 <screenshot>
-<screeninfo>New Image Dialog</screeninfo>
+<screeninfo>An image that fills the plot</screeninfo>
 <mediaobject>
 <imageobject>
-<imagedata fileref="Screenshot-kst-image1.png" format="PNG" />
+<imagedata fileref="Screenshot-kst-image1.png" format="PNG"/>
 </imageobject>
 <textobject>
-<phrase>The New Image Dialog</phrase>
+<phrase>An image that fills the plot</phrase>
 </textobject>
 </mediaobject>
-</screenshot>  
-
+</screenshot>
 <para>
-  The aspect ratio can be normalized by selecting <guimenuitem>Normalize X-Axis to Y-Axis</guimenuitem> in the <guimenu>X Zoom</guimenu> submenu of the <guimenu>Zoom</guimenu> plot context menu, or by pressing the "n" key in a plot window.  The image will now have square pixels.
+The image fills the plot. To make its elements square, press
+<keycap>N</keycap> with the mouse over the plot, or choose
+<guimenuitem>Zoom</guimenuitem> and then <guimenuitem>Normalize X-axis to
+Y-axis</guimenuitem> from its context menu:
 </para>
-
 <screenshot>
-<screeninfo>New Image Dialog</screeninfo>
+<screeninfo>The same image with square elements</screeninfo>
 <mediaobject>
 <imageobject>
-<imagedata fileref="Screenshot-kst-image2.png" format="PNG" />
+<imagedata fileref="Screenshot-kst-image2.png" format="PNG"/>
 </imageobject>
 <textobject>
-<phrase>The New Image Dialog</phrase>
+<phrase>The same image with square elements</phrase>
 </textobject>
 </mediaobject>
-</screenshot>  
-
+</screenshot>
 <para>
-  The range of the color pallet can be adjusted from the curve edit dialog, or by pressing 'i' in an image.  This will cycle the color limits, allowing an increasing fraction of the pixels to be saturated at either end of the color scale before returning to full range.
+To bring out faint details, press <keycap>I</keycap>. Each press lets more of
+the extreme values go off the ends of the palette, and after a few presses the
+full range returns.
 </para>
+</sect2>
 
+
+<sect2 id="eventmonitors">
+<title>Event Monitors</title>
+<para>
+An event monitor watches for a condition while data arrive, and writes a
+message in &kst;'s log for the samples that meet it. Choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Event
+Monitor</guimenuitem></menuchoice>:
+</para>
+<screenshot>
+<screeninfo>An event monitor</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-eventmonitor.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>An event monitor</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+Type the condition as an equation. An event happens wherever it is not zero;
+here, wherever <literal>Column 2</literal> is greater than -0.3. Describe it
+under <guilabel>Description</guilabel>, select <guilabel>Log as</guilabel>,
+and choose how serious it is. Warnings and errors also appear in the status
+bar for a while. To see the log, choose
+<menuchoice><guimenu>Help</guimenu><guimenuitem>Debug
+Dialog</guimenuitem></menuchoice>.
+</para>
+<note>
+<para>
+Only logging works at present. The dialog also has settings for e-mail, ELOG
+and KstScript, but they do nothing. To be told about an event in some other
+way, use a <link linkend="scripting-live">script</link>.
+</para>
+</note>
 </sect2>
 
 </sect1>
+
 </chapter>
+
 
 <!-- Keep this comment at the end of the file
 Local variables:

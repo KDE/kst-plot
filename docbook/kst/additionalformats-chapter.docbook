@@ -1,528 +1,157 @@
 <appendix id="supportingadditionalfileformats">
 <title>Supporting Additional File Formats</title>
-<warning>
-  <para>WARNING: This section was written for Kst version 1 and may be somewhat, or even totally obsolete. WARNING</para>
-</warning>
 <para>
-This section describes
-how to create additional
-readers for unsupported file formats.  If you are not already familiar with data source
-concepts, please read
-<link linkend="DataSourceConcepts">Data Source Concepts</link>
+This appendix is for programmers who want &kst; to read a new kind of file.
 </para>
-
-
+<tip>
+<para>
+There are two easier ways, which need no C++. A program can write its data in
+a format that &kst; already reads: a dirfile, for example, is fast, and well
+suited to live data. Or a script in Python or Rust can read the file and send
+the data to &kst;, as described in <link
+linkend="scripting-streams">Scripting</link>. Write a data source if &kst;
+itself should open the files.
+</para>
+</tip>
+<para>
+A data source is a plugin written in C++ with Qt, and is built as part of
+&kst;.
+</para>
 
 <sect1 id="supportingadditionalfileformatscreatingdatasource">
-<title>Creating Datasource Readers</title>
+<title>Creating a Data Source</title>
 
+<sect2 id="datasource-start">
+<title>Getting Started</title>
 <para>
-If you wish to use a file format other than those currently supported, you might choose to write
-custom datasource readers.
+Copy <filename>src/datasources/sampledatasource</filename>, a small data
+source made for this purpose, and rename its files and classes. Then add your
+copy to <filename>src/datasources/CMakeLists.txt</filename>, in the same way
+as the others there. If it needs a library, look at how
+<filename>matlab</filename> or <filename>hdf5</filename> finds theirs.
 </para>
 <para>
-All &kst; datasource readers are regular &kde; plugins.
-Like all &kde; plugins, each datasource reader must have a shared object file
-and a <filename>*.desktop</filename> file.  Before writing the reader, the
-library name of the plugin must be decided.  This name must be a valid
-variable name in C, as it will be used in the function names of the shared object.
-For example, the library name of the reader for ASCII files is
-<quote>ascii</quote>.
-</para>
-<note>
-<para>
-&kde; plugins are <emphasis>not</emphasis>
-the same as the &kst; plugins used to manipulate data.  All references to
-plugins in this section are to &kde; plugins.
-</para>
-</note>
-
-<sect2 id="supportingadditionalfileformatscreatingdatasourceobjectfile">
-<title>The Shared Object</title>
-<para>
-A datasource reader should be a subclass of the abstract
-<classname>KstDataSource</classname>  class.  Ensure that you include the header file
-for <classname>KstDataSource</classname> in the source code for your datasource reader:
-<screen>
-#include &lt;kstdatasource.h&gt;
-</screen>
-There are certain requirements that a datasource reader must meet.  One requirement
-concerns the presence of exported C functions.  Other requirements
-are consequences of the fact that datasource readers inherit from <classname>KstDataSource</classname>.
-Both sets of requirements, along with suggestions and general explanations, are provided in the
-following sections.
-</para>
-
-<sect3 id="supportingadditionalfileformatscreatingdatasourceobjectfileexportedfxns">
-<title>Exported C Functions</title>
-<para>
-The exported C functions are listed below. In the following
-examples, all instances of <varname>&lt;libname&gt;</varname> should be replaced with
-the actual library name of the plugin.
-</para>
-<variablelist>
-<varlistentry>
-<term><function><returnvalue>KstDataSource *</returnvalue>create_&lt;libname&gt;(const QString&amp; <parameter>filename</parameter>, const QString&amp; <parameter>type</parameter>)</function></term>
-<listitem>
-<para>
-This function should create a new datasource reader of type <varname>&lt;libname&gt;</varname>,
-where <varname>&lt;libname&gt;</varname> is the library name of the plugin.  A pointer of type
-<classname>KstDataSource</classname> to the new reader should be returned.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term><function><returnvalue>bool</returnvalue> understands_&lt;libname&gt;(const QString&amp; <parameter>filename</parameter>)</function></term>
-<listitem>
-<para>
-This function should return true if the file specified by <varname>filename</varname> is
-of a valid type supported by this reader, and false otherwise.
-The function should check the contents of the
-file for validity, and not rely on any filename extensions.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term><function><returnvalue>QStringList</returnvalue> provides_&lt;libname&gt;()</function></term>
-<listitem>
-<para>
-This function should return a <classname>QStringList</classname> of the file types
-supported by this reader.  The strings returned are arbitrary, but should be
-descriptive of and appropriate for the actual file types.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-
-</sect3>
-
-<sect3 id="supportingadditionalfileformatscreatingdatasourceobjectfilemembervars">
-<title>Protected Member Variables</title>
-<para>
-<classname>KstDataSource</classname> contains various protected member variables that
-the custom datasource reader can use.  These variables are described below.
-</para>
-
-<variablelist>
-<varlistentry>
-<term><varname>bool _valid</varname></term>
-<listitem>
-<para>
-This variable should be <literal>true</literal> if the custom datasource reader is
-valid.  Most likely the reader will be valid, unless there is an error condition (such
-as the data file being unreadable by the reader).  This variable is used by the
-<function>isValid()</function> function of <classname>KstDataSource</classname>, which
-is usually not reimplemented in subclasses.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term><varname>QStringList _fieldList</varname></term>
-<listitem>
-<para>
-This variable should hold a list of the field names in the data source.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term><varname>QString _filename</varname></term>
-<listitem>
-<para>
-This variable should hold the name of the data file this datasource reader is
-associated with.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term><varname>QString _source</varname></term>
-<listitem>
-<para>
-This variable should hold the type name of the source.
-</para>
-</listitem>
-</varlistentry>
-</variablelist>
-
-</sect3>
-
-<sect3 id="supportingadditionalfileformatscreatingdatasourceobjectfilevirtualfxns">
-<title>Virtual Functions</title>
-<para>
-The <classname>KstDataSource</classname> class contains many virtual functions that
-should be redefined in the custom datasource reader.  These functions are
-in the template files <filename>template.h</filename> and <filename>template.cpp</filename>,
-listed in the
-<link linkend="supportingadditionalfileformatscreatingdatasourceobjectfileexample">Example Templates</link>
-section.   Descriptions of the functions follow.
-</para>
-
-<variablelist>
-<varlistentry>
-<term><function>TemplateSource(const QString&amp;amp; <parameter>filename</parameter>, const QString&amp;amp; <parameter>type</parameter>) </function></term>
-<listitem>
-<para>
-The constructor for the datasource reader.  <varname>filename</varname> is the name of the
-file to read data from, and <varname>type</varname> is the type of data the file contains.
-This constructor should most likely invoke the <classname>KstDataSource</classname> constructor
-in the constructor initializer list, and probably call the <function>update</function>
-function listed below to initialize member variables. In particular, the
-<varname>bool _valid</varname> variable should be set appropriately.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term><function>virtual ~TemplateSource()</function></term>
-<listitem>
-<para>
-The destructor for the datasource reader. Any dynamically allocated memory should be
-freed.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term><function>virtual <returnvalue>KstObject::UpdateType</returnvalue> update(<parameter>int = -1</parameter>) </function></term>
-<listitem>
-<para>
-This function should read any new data entered in the data file since the last time <function>update</function>
-was called, and update the member variables appropriately.  The function should return
-<varname>KstObject::UPDATE</varname> if the file contained changes, or <varname>KstObject::NO_CHANGE</varname>
-otherwise.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term><function>virtual <returnvalue>int</returnvalue> readField(double *<parameter>v</parameter>, const QString &amp;<parameter>field</parameter>, int <parameter>s</parameter>, int <parameter>n</parameter>)</function></term>
-<listitem>
-<para>
-This function should read <varname>n</varname>
-frames of data, starting at frame <varname>s</varname> from the field specified by the field name
-<varname>field</varname>, and return the contents in the array <varname>v</varname>.
-If <varname>n</varname> is less than 0, the function should instead read 1 sample from the start of
-frame <varname>s</varname>.  The number of samples that were read should be returned.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term><function>virtual <returnvalue>bool</returnvalue> isValidField(const QString &amp;<parameter>field</parameter>) const</function></term>
-<listitem>
-<para>
-This function should return true of the field specified by the field name <varname>field</varname>
-is a valid field in the current data source, or false if the field is not a valid field.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term><function>virtual <returnvalue>int</returnvalue> samplesPerFrame(const QString&amp; <parameter>field</parameter>)</function></term>
-<listitem>
-<para>
-This function should return the ratio of samples per frame for the field specified by the field
-name <varname>field</varname>.  For data sources that do not make use of this concept, the number of samples
-per frame can be set to <literal>1</literal>.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term><function>virtual <returnvalue>int</returnvalue> frameCount() const</function></term>
-<listitem>
-<para>
-This function should return the total number of frames in the data source, as of the last time
-<function>update</function> was called.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term><function>virtual <returnvalue>QString</returnvalue> fileType() const <parameter></parameter></function></term>
-<listitem>
-<para>
-This function should return the file type of the data file currently being used, usually the
-same as the <varname>type</varname> parameter that was passed to the constructor. Alternatively, it
-can contain an error message (to indicate, for example, that the file is not
-valid).
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term><function>virtual <returnvalue>void</returnvalue> save(QTextStream &amp;<parameter>ts</parameter>)</function></term>
-<listitem>
-<para>
-This function should save the file description information to <varname>ts</varname>.  In most cases
-the implementation provided by <classname>KstDataSource</classname> should be sufficient.
-</para>
-</listitem>
-</varlistentry>
-
-
-</variablelist>
-
-</sect3>
-
-<sect3 id="supportingadditionalfileformatscreatingdatasourceobjectfileexample">
-<title>Example Templates</title>
-<para>
-In general, the following two template files can be used to create new shared object files.
-Simply modify the function bodies as appropriate for your particular data source.
-</para>
-<informalexample>
-<screen>
-/***************************************************************************
-                  template.h  -  data source plugin template
-                             -------------------
-    begin                : Fri Oct 17 2003
-    copyright            : (C) 2003 The University of Toronto
-    email                :
- ***************************************************************************/
-
-/***************************************************************************
- *                                                                         *
- *   This program is free software; you can redistribute it and/or modify  *
- *   it under the terms of the GNU General Public License as published by  *
- *   the Free Software Foundation; either version 2 of the License, or     *
- *   (at your option) any later version.                                   *
- *                                                                         *
- ***************************************************************************/
-
-#ifndef TEMPLATE_H
-#define TEMPLATE_H
-
-#include &amp;lt;kstdatasource.h&amp;gt;
-
-
-class TemplateSource : public KstDataSource {
-public:
-  TemplateSource(const QString&amp; filename, const QString&amp; type);
-
-  virtual ~TemplateSource();
-
-  virtual KstObject::UpdateType update(int = -1);
-
-  virtual int readField(double *v, const QString &amp;field, int s, int n);
-
-  virtual bool isValidField(const QString &amp;field) const;
-
-  virtual int samplesPerFrame(const QString &amp;field);
-
-  virtual int frameCount() const;
-
-  virtual QString fileType() const;
-
-  virtual void save(QTextStream &amp;ts);
-};
-
-
-#endif
-</screen>
-</informalexample>
-<para>
-
-</para>
-<informalexample>
-<screen>
-/***************************************************************************
-                    template.cpp  -  data source template
-                             -------------------
-    begin                : Fri Oct 17 2003
-    copyright            : (C) 2003 The University of Toronto
-    email                :
- ***************************************************************************/
-
-/***************************************************************************
- *                                                                         *
- *   This program is free software; you can redistribute it and/or modify  *
- *   it under the terms of the GNU General Public License as published by  *
- *   the Free Software Foundation; either version 2 of the License, or     *
- *   (at your option) any later version.                                   *
- *                                                                         *
- ***************************************************************************/
-
-#include "template.h"
-
-
-TemplateSource::TemplateSource(const QString&amp; filename, const QString&amp; type)
-: KstDataSource(filename, type) {
-}
-
-
-TemplateSource::~TemplateSource() {
-}
-
-
-KstObject::UpdateType TemplateSource::update(int u) {
-  Q_UNUSED(u)
-  return KstObject::NO_CHANGE;
-}
-
-
-int TemplateSource::readField(double *v, const QString&amp; field, int s, int n) {
-  Q_UNUSED(v)
-  Q_UNUSED(field)
-  Q_UNUSED(s)
-  Q_UNUSED(n)
-  return -1;
-}
-
-
-bool TemplateSource::isValidField(const QString&amp; field) const {
-  Q_UNUSED(field)
-  return false;
-}
-
-
-int TemplateSource::samplesPerFrame(const QString &amp;field) {
-  Q_UNUSED(field)
-  return 0;
-}
-
-
-int TemplateSource::frameCount() const {
-  return 0;
-}
-
-
-QString TemplateSource::fileType() const {
-  return QString::null;
-}
-
-
-void TemplateSource::save(QTextStream &amp;ts) {
-  KstDataSource::save(ts);
-}
-
-
-extern "C" {
-KstDataSource *create_template(const QString&amp; filename, const QString&amp; type) {
-  return new TemplateSource(filename, type);
-}
-
-QStringList provides_template() {
-  QStringList rc;
-  // create the stringlist
-  return rc;
-}
-
-bool understands_template(const QString&amp; filename) {
-  // determine if it is an X file
-  Q_UNUSED(filename)
-  return false;
-}
-
-}
-</screen>
-</informalexample>
-</sect3>
-
-</sect2>
-
-<sect2 id="supportingadditionalfileformatscreatingdatasourcedesktopfile">
-<title>The <filename>.desktop</filename> File</title>
-<para>
-The following is an example of a <filename>.desktop</filename> file for the template plugin:
-</para>
-<informalexample>
-<screen>
-[Desktop Entry]
-Encoding=UTF-8
-Type=Service
-ServiceTypes=Kst Data Source
-X-KDE-ModuleType=Plugin
-X-Kst-Plugin-Library=template
-X-Kst-Plugin-Author=The University of Toronto
-Name=File Reader Template
-Comment=Long description of the file reader template.
-</screen>
-</informalexample>
-
-<para>
-You should add translations in additional languages for the Name and Comment fields
-by adding additional Name and Comment fields with <literal>[xx]</literal> appended
-to the end of the field names, where <literal>xx</literal> is the two-letter
-language code.  For example, to add Spanish translations, the following lines would
-need to be added:
-</para>
-<informalexample>
-<screen>
-Name[es]=Plantilla de lectura de ficheros
-Comment[es]=Plantilla de código para hacer un complemento de lectura de ficheros.
-</screen>
-</informalexample>
-<para>
-The field <literal>X-Kst-Plugin-Library</literal> should be exactly the same
-as the decided library name for the plugin.
+<filename>src/datasources/matlab</filename> is a good example of a complete
+data source that is still easy to read.
+<filename>src/datasources/HOWTO_add_a_datasource.txt</filename> goes through
+the steps in more detail, though parts of it are old.
 </para>
 </sect2>
 
-<sect2 id="supportingadditionalfileformatscreatingdatasourcecompiling">
-<title>Compiling and Copying</title>
+
+<sect2 id="datasource-plugin">
+<title>The Plugin Class</title>
 <para>
-To compile and install the new custom datasource reader, create a new directory under
-<filename>kst/datasources</filename> of the source package.  Place the source
-files for the object, along with 
-the <filename>.desktop</filename> file in the new directory.  Then, edit
-<filename>kst/datasources/Makefile.am</filename> so that <varname>SUBDIRS</varname>
-contains the name of the new subdirectory.  For example, if the new subdirectory is called
-<filename>template</filename>, <varname>SUBDIRS</varname> might be changed to the
-following:
-<informalexample>
-<screen>
-SUBDIRS=ascii dirfile frame indirect template $(PIOLIB_SUBDIR) $(FITSIO_SUBDIR)
-</screen>
-</informalexample>
+This class is derived from <literal>QObject</literal> and
+<literal>Kst::DataSourcePluginInterface</literal>. It tells &kst; which files
+it can read:
 </para>
-
-
+<programlisting>
+class MatlabSourcePlugin : public QObject, public Kst::DataSourcePluginInterface {
+  Q_OBJECT
+  Q_INTERFACES(Kst::DataSourcePluginInterface)
+  Q_PLUGIN_METADATA(IID KST_DATASOURCE_IID)
+  ...
+</programlisting>
+<variablelist>
+<varlistentry>
+<term><literal>pluginName()</literal> and <literal>pluginDescription()</literal></term>
+<listitem>
 <para>
-After the required files are in the newly created subdirectory, a <filename>Makefile.am</filename>
-needs to be created in there as well.  Use the following sample as a template, replacing
-all instances of <quote>template</quote> with your custom library name in
-<varname>kde_module_LTLIBRARIES</varname>, <varname>kstdata_template_la_SOURCES</varname>
- and <varname>services_DATA</varname>.
+How the data source is named in &kst;.
 </para>
-<informalexample>
-<screen>
-INCLUDES=-I$(srcdir)/../.. $(all_includes)
-
-kde_module_LTLIBRARIES=kstdata_template.la
-
-kstdata_template_la_LDFLAGS=$(all_libraries) -module -avoid-version
-kstdata_template_la_SOURCES=template.cpp
-
-METASOURCES=AUTO
-
-services_DATA=kstdata_template.desktop
-servicesdir=$(kde_servicesdir)/kst
-</screen>
-</informalexample>
-
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><literal>understands()</literal></term>
+<listitem>
 <para>
-Once this is done, you can compile and re-install &kst; from the modified source package, or alternatively,
-only install the new libraries, like follows (using the <quote>template</quote> subdirectory as an example).
-First change to the root directory of the &kst; source package.  Then,
-<screen><userinput><command>./configure --prefix=`kde-config --prefix`</command>
-<command>cd ./kst/datasources/template</command>
-<command>make</command>
-<command>make install</command></userinput></screen>
+Looks at a file and says how sure it is that it can read it, from 0 (certainly
+not) to 100 (certainly). &kst; uses the data source that gives the highest
+number. Do not rely on the name of the file alone, if the contents have
+something to recognize. Be quick, since this is called for every file that is
+opened.
 </para>
-
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><literal>provides()</literal></term>
+<listitem>
 <para>
-Restart &kst; and the new datasource reader should be loaded.
+The names of the file types it reads.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><literal>fieldList()</literal>, <literal>matrixList()</literal>, <literal>scalarList()</literal> and <literal>stringList()</literal></term>
+<listitem>
+<para>
+What a file contains.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><literal>create()</literal></term>
+<listitem>
+<para>
+Makes the object that reads a file.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><literal>configWidget()</literal></term>
+<listitem>
+<para>
+The page of settings behind <guilabel>Configure...</guilabel>, if it has one.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect2>
+
+
+<sect2 id="datasource-class">
+<title>The Data Source Class</title>
+<para>
+This class is derived from <literal>Kst::DataSource</literal>, and stands for
+one open file. It gives &kst; its data through up to four small interface
+objects, one each for vectors, matrices, scalars and strings. Each has
+functions to list the fields, to say how many frames and samples per frame a
+field has, and to read a range of them. You need only write the ones you use.
+</para>
+<para>
+<literal>internalDataSourceUpdate()</literal> makes live data work. &kst;
+calls it to ask whether the file has changed. Look at the size of the file,
+update the number of frames, and return <literal>Updated</literal> if there
+are more. To begin with, it can simply return <literal>NoChange</literal>.
+</para>
+<para>
+For large files, remember what you have learned about the file instead of
+reading it again, and read only the frames you are asked for.
+</para>
+</sect2>
+
+
+<sect2 id="datasource-testing">
+<title>Testing It</title>
+<para>
+Build &kst;, and open one of your files. If &kst; does not recognize it, look
+at <menuchoice><guimenu>Help</guimenu><guimenuitem>Debug
+Dialog</guimenuitem></menuchoice>: the <guilabel>Data Sources</guilabel> tab
+shows whether your data source was loaded, and the <guilabel>Log</guilabel>
+tab any error. Then try a file that is still growing, an empty file, and a
+damaged one.
+</para>
+<para>
+If you change the classes <literal>DataSource</literal> or
+<literal>DataSourcePluginInterface</literal> themselves, plugins built for the
+old version will not work with the new one.
+<filename>tools/check-datasource-abi.py</filename> tells you whether the
+version number, <literal>KST_DATASOURCE_IID</literal>, has to be increased.
 </para>
 </sect2>
 
 </sect1>
-
 
 </appendix>
 

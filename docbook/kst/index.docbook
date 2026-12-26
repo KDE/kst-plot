@@ -9,6 +9,7 @@
  <!ENTITY intro-chapter SYSTEM "intro-chapter.docbook">
  <!ENTITY tutorial SYSTEM "tutorial.docbook">
  <!ENTITY data-chapter SYSTEM "data-chapter.docbook">
+<!ENTITY plots-chapter SYSTEM "plots-chapter.docbook">
  <!ENTITY plugins-chapter SYSTEM "plugins-chapter.docbook">
  <!ENTITY license-chapter SYSTEM "license-chapter.docbook">
  <!ENTITY saving-chapter SYSTEM "saving-chapter.docbook">
@@ -43,7 +44,7 @@
 </authorgroup>
 
 <copyright>
-<year>2004 - 2017</year>
+<year>2004 - 2026</year>
 <holder>C. Barth Netterfield</holder>
 </copyright>
 <copyright>
@@ -65,8 +66,8 @@ Please respect the format of the date (YYYY-MM-DD) and of the version
 (V.MM.LL), it could be used by automation scripts.
 Do NOT change these in the translation. -->
 
-<date>2017-01-31</date>
-<releaseinfo>Kst 2.0.x</releaseinfo>
+<date>2026-12-23</date>
+<releaseinfo>Kst 3.3</releaseinfo>
 
 <!-- Abstract about this handbook -->
 
@@ -97,6 +98,7 @@ the order. -->
 &tutorial;
 
 &data-chapter;
+&plots-chapter;
 
 &saving-chapter;
 

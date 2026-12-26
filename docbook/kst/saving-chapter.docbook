@@ -1,210 +1,281 @@
 <chapter id="savingandexporting">
 <title>Saving and Printing</title>
+
 <sect1>
 <title>Saving and Exporting</title>
 <para>
-&kst; provides various methods of saving and exporting data and plots.  These methods are described below.
+You can keep your work in several ways:
 </para>
-
 <itemizedlist>
-
-  <listitem>
-    <para>
-      <link linkend="save-sessions">Session Files</link>: A capture of the entire &kst; session can be saved for future use.
-    </para>
-  </listitem>
-
-  <listitem>
-    <para>
-      <link linkend="save-vectors">Exporting Vectors</link>: The numerical values of one or more vectors can be written out to an ASCII file.
-    </para>
-  </listitem>
-
-  <listitem>
-    <para>
-      <link linkend="print">Printing Tabs</link>: One or more of the current tabs can be printed.
-    </para>
-  </listitem>
-
-  <listitem>
-    <para>
-      <link linkend="exportinggraphics">Exporting Tabs</link>: One or more of the current tabs can be saved to an image file (eg, a png or svg file).
-    </para>
-  </listitem>
-
-    <listitem>
-    <para>
-      Copy Tab Image: A bitmap image of the current tab contents can be saved to the clipboard for pasting into an other application by Selecting <guimenuitem>Copy Tab Image</guimenuitem> from the <guimenu>Edit</guimenu>.  The image will have the dimensions (in pixels) of the tab in the kst window.
-    </para>
-  </listitem>
-
+<listitem>
+<para>
+<link linkend="save-sessions">Session files</link> save everything, so that
+you can continue later.
+</para>
+</listitem>
+<listitem>
+<para>
+<link linkend="save-vectors">Exported vectors</link> are the numbers
+themselves, in an ASCII file.
+</para>
+</listitem>
+<listitem>
+<para>
+<link linkend="print">Printing</link> puts the plots on paper or in a PDF
+file.
+</para>
+</listitem>
+<listitem>
+<para>
+<link linkend="exportinggraphics">Exported images</link> are pictures of the
+plots, for papers, talks and web pages.
+</para>
+</listitem>
+<listitem>
+<para>
+<menuchoice><guimenu>Edit</guimenu><guimenuitem>Copy Tab
+Image</guimenuitem></menuchoice> copies a picture of the current tab to the
+clipboard, at the size it has on the screen, to paste into another program.
+</para>
+</listitem>
+<listitem>
+<para>
+<link linkend="logentry">Log entries</link> save a picture together with your
+notes.
+</para>
+</listitem>
 </itemizedlist>
 </sect1>
+
 
 <sect1 id="save-sessions">
 <title>Session Files</title>
 
 <sect2>
 <title>Saving</title>
-
 <para>
-  Selecting <guimenuitem>Save</guimenuitem> or <guimenuitem>Save As</guimenuitem> from the <guimenu>File</guimenu> menu will save the state of the current kst session.  By default, these session files have the extensions <literal>.kst</literal>.  If this session file is opened later, the state of kst, including the loading of all data files, and the saving of all plots will be returned to the state when it was saved.
+<menuchoice><guimenu>File</guimenu><guimenuitem>Save</guimenuitem></menuchoice>
+and <menuchoice><guimenu>File</guimenu><guimenuitem>Save
+as...</guimenuitem></menuchoice> save the session: the plots and their layout,
+and all of the data objects behind them. The names of session files end in
+<filename>.kst</filename>.
 </para>
-
 </sect2>
+
 
 <sect2>
 <title>Loading</title>
 <para>
-  Session files are loaded by:
+To open a session, choose
+<menuchoice><guimenu>File</guimenu><guimenuitem>Open...</guimenuitem></menuchoice>,
+or choose it from <menuchoice><guimenu>File</guimenu><guimenuitem>Recent
+Sessions</guimenuitem></menuchoice> or from the bottom of the
+<guimenuitem>File</guimenuitem> menu. From the command line, type:
 </para>
-<itemizedlist>
-  <listitem>
-    <para>
-      Selecting <guimenuitem>Open</guimenuitem> from the <guimenu>File</guimenu> menu.
-    </para>
-  </listitem>
-
-  <listitem>
-    <para>
-      Selecting one of the session files in the <guimenu>Recent Sessions</guimenu> submenu in the <guimenu>File</guimenu> menu.
-    </para>
-  </listitem>
-
-  <listitem>
-    <para>
-      Selecting one of the sessions listed at the bottom of the <guimenu>File</guimenu> menu.
-    </para>
-  </listitem>
-
-  <listitem>
-    <para>
-      using the commend line. For example:
-      <screen><userinput><command>kst2 sessionfile.kst</command></userinput></screen>
-    </para>
-  </listitem>
-</itemizedlist>
-
-
+<screen><userinput><command>kst sessionfile.kst</command></userinput></screen>
+<para>
+This closes the session you have open, and clears the undo list.
+</para>
 </sect2>
+
 
 <sect2>
-<title>Details</title>
+<title>What Is Saved</title>
 <para>
-  There are a few details to be aware of with sessions files:
+A session file does not contain the data that came from data files. It
+contains the names of those files and the ranges to read, and &kst; reads the
+data again when you open the session. This has some consequences:
 </para>
-
 <itemizedlist>
-
-  <listitem>
-    <para>
-      Data read from data source files are not embedded in the kst session file.  Instead, the file name and frame ranges are stored, and when the session is loaded, the data files are re-loaded from the data source file.  If the the data source files have been moved or deleted, then loading will fail.  If the contents of the data source files have changed, then the data loaded will be whatever is now in the data file.
-    </para>
-  </listitem>
-
-  <listitem>
-    <para>
-      When a session file is loaded, the current session is cleared.
-    </para>
-  </listitem>
-
-  <listitem>
-    <para>
-      When a session file is loaded, the undo stack is cleared.
-    </para>
-  </listitem>
-
-
+<listitem>
+<para>
+If the data files have changed, you see the new data. That is often just what
+you want: one session can serve as a display for data that are added to every
+day.
+</para>
+</listitem>
+<listitem>
+<para>
+If a data file has been moved or deleted, &kst; asks you for its new location.
+</para>
+</listitem>
+<listitem>
+<para>
+To send a session to someone else, send the data files too.
+</para>
+</listitem>
 </itemizedlist>
-
+<para>
+To open a session with a different data file, use
+<menuchoice><guimenu>Tools</guimenu><guimenuitem>Change Data
+File</guimenuitem></menuchoice> (see <link linkend="changedatafile">Using a
+Different File</link>), or name the file on the command line:
+</para>
+<screen><userinput><command>kst -F newdata.dat sessionfile.kst</command></userinput></screen>
+<para>
+A session can also start scripts; see <link
+linkend="scripting-session-scripts">Scripts a session starts</link>.
+</para>
 </sect2>
+
 </sect1>
+
 
 <sect1 id="save-vectors">
 <title>Exporting Vectors</title>
 <para>
-Vectors in &kst; can be exported to ascii files.
-To export or save a vector to a file, select <guimenuitem>Save Vectors to Disk...</guimenuitem>
-from the <guimenu>File</guimenu> menu.  From the <guilabel>Export Vectors</guilabel> dialog, select the
-vectors you want to export, and select the file name where you want to save it.  In the dialog example,
-below, <literal>gyro\_x</literal> and <literal>t\_rw</literal> have been selected.
+To save the numbers in one or more vectors, choose
+<menuchoice><guimenu>File</guimenu><guimenuitem>Save Vectors to
+Disk...</guimenuitem></menuchoice>:
 </para>
-
 <screenshot>
-<screeninfo>Export Vectors</screeninfo>
+<screeninfo>Exporting vectors to an ASCII file</screeninfo>
 <mediaobject>
 <imageobject>
-<imagedata fileref="Screenshot-kst-exportvectors.png" format="PNG" />
+<imagedata fileref="Screenshot-kst-exportvectors.png" format="PNG"/>
 </imageobject>
 <textobject>
-<phrase>Export Vectors to an ASCII file</phrase>
+<phrase>Exporting vectors to an ASCII file</phrase>
 </textobject>
 </mediaobject>
 </screenshot>
-
 <para>
-  The vectors will be saved to an ascii file.  Each field is in a separate column, and the first row lists the field names.  If the vectors are of different lengths, then the shorter ones will be linearly interpolated to be the same size as the largest one, with the first and last samples of each vector assumed to be simultaneous.
+Move the vectors you want to the list on the right, and choose where to save
+them. The file has one column for each vector, and the names of the vectors on
+the first line. If the vectors have different lengths, the shorter ones are
+interpolated to the length of the longest, as if their first and last samples
+were simultaneous.
+</para>
+<para>
+This works for every kind of vector, including spectra and the outputs of fits
+and filters.
 </para>
 </sect1>
+
 
 <sect1 id="print">
 <title>Printing Tabs</title>
 <para>
-Printing works as expected.  
+To print, choose
+<menuchoice><guimenu>File</guimenu><guimenuitem>Print...</guimenuitem></menuchoice>.
+All of the tabs are printed unless you choose otherwise, one to a page. If
+your system offers it, you can print to a PDF file here.
 </para>
 <para>
-To print, select <guimenuitem>Print...</guimenuitem> from the <guimenu>File</guimenu> menu.  A system print dialog will be displayed.  By default, all tabs will be printed.  
-</para>
-<para>
-If the OS supports it, the plots can be exported here to a pdf file.  Otherwise, you can use the <link linkend="exportinggraphics">Exporting Tabs</link> option described in the next section to export to a pdf file.
-</para>
-<para>
-  Each page will be rescaled to fit whatever page size and orientation has been selected.  The scaling and resizing rules are the same when a &kst; window is resized.  If the page is the same size as has been set as the <guilabel>Reference view size</guilabel> (under <guilabel>Scaling</guilabel> in the <guilabel>Kst Settings</guilabel> dialog, selected by <guimenuitem>Configure Kst</guimenuitem> from the <guimenu>Settings</guimenu> menu), then the fonts will all have the sizes they have been set to in the various dialogs.  If the selected print size is larger or smaller than this, then the fonts will be also be proportionally larger or smaller.
+The plots are scaled to fill the page, in the same way as when you resize
+&kst;'s window, and the text is scaled with them. Text has exactly the size
+you chose for it if the page is as large as the <guilabel>Reference view
+size</guilabel> in
+<menuchoice><guimenu>Settings</guimenu><guimenuitem>Configure
+&kst;</guimenuitem></menuchoice>. On a larger page the text is larger, and on
+a smaller page smaller.
 </para>
 </sect1>
+
 
 <sect1 id="exportinggraphics">
 <title>Exporting Tabs</title>
 <para>
-To export &kst; plots to a graphics file, select <guimenuitem>Export as Image(s)...</guimenuitem>
-from the <guimenu>File</guimenu> menu.  The following dialog box will appear.
+To save pictures of your plots, choose
+<menuchoice><guimenu>File</guimenu><guimenuitem>Export as
+Image(s)...</guimenuitem></menuchoice>:
 </para>
 <screenshot>
-<screeninfo>Export to Graphics File</screeninfo>
+<screeninfo>Exporting plots as images</screeninfo>
 <mediaobject>
 <imageobject>
-<imagedata fileref="Screenshot-kst-exportgraphics.png" format="PNG" />
+<imagedata fileref="Screenshot-kst-exportgraphics.png" format="PNG"/>
 </imageobject>
 <textobject>
-<phrase>Export to Graphics File</phrase>
+<phrase>Exporting plots as images</phrase>
 </textobject>
 </mediaobject>
 </screenshot>
-
+<variablelist>
+<varlistentry>
+<term><guilabel>File name</guilabel></term>
+<listitem>
 <para>
-  The root file name is specified in the <guilabel>File name:</guilabel> entry.  If <guilabel>Automatic extension</guilabel> is selected, then the file name extension appropriate to the file type is automatically added to the file name.
+The name of the file. With <guilabel>Automatic extension</guilabel>, &kst;
+adds the ending that suits the format.
 </para>
-
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Export all tabs (&lt;name&gt;_View ?.&lt;ext&gt;)</guilabel></term>
+<listitem>
 <para>
-  If <guilabel>Export all tabs</guilabel> is selected, then all tabs will be saved in separate files using the rules suggested in the label.  So, for example, if the file name selected in <guilabel>File name:</guilabel> is "demo", the file type is png, and <guilabel>Automatic extension</guilabel> is selected, and there are three tabs, then the three tabs will be saved in "demo_View1.png", "demo_View2.png", and "demo_View3.png".
+Save every tab, each in its own file. If the file name is
+<filename>demo</filename> and there are three tabs, the files are
+<filename>demo_View1.png</filename>, <filename>demo_View2.png</filename> and
+<filename>demo_View3.png</filename>.
 </para>
-
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>File format</guilabel></term>
+<listitem>
 <para>
-  SVG images, as well all file types supported by QImage are supported by kst.  This includes most common output formats.  For vector formats, such as SVG, the output, including text, is in vector format.  The <guilabel>Include:</guilabel> <guilabel>Vector formats</guilabel> and <guilabel>Bitmap formats</guilabel> checkboxes select what file types are listed in the <guilabel>File format</guilabel> list to make selection easier.
+For papers, use a <emphasis>vector</emphasis> format such as PDF or SVG: it
+stays sharp at any size. For web pages, PNG is usually best. <guilabel>Vector
+formats</guilabel> and <guilabel>Bitmap formats</guilabel> choose which
+formats are listed.
 </para>
-
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Size</guilabel></term>
+<listitem>
 <para>
-  The size of the output image is specified in pixels.  The <guilabel>Specify</guilabel> selection has 4 options: In order to preserve the aspect ratio of the on-screen window, the <guilabel>Width and Maintain Aspect Ratio</guilabel> or <guilabel>Height and Maintain Aspect Ratio</guilabel> options can be chosen.  The other two options are to specify the <guilabel>Width and Height</guilabel> of the output files, or if you want the output to be a Square, to specify the <guilabel>Size of Square</guilabel>.
+The size of the image, in pixels. You can give the width or the height and
+keep the shape of the window, or give both, or ask for a square.
 </para>
-
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Save once</guilabel></term>
+<listitem>
 <para>
-  In the <guilabel>Save Options</guilabel> section, if <guibutton>Save Once</guibutton> is selected, the imaged will be saved with the specified options and settings when <guibutton>Ok</guibutton> or <guibutton>Apply</guibutton> are pressed. 
+Save the images when you click <guilabel>OK</guilabel> or
+<guilabel>Apply</guilabel>.
 </para>
-
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Autosave every</guilabel></term>
+<listitem>
 <para>
-  If, instead, you would like to output the image at repeated intervals, say for providing a dynamic image for a web page, then select <guibutton>Autosave every</guibutton> and input the desired time between images (note that this is the time to wait after the previous image is complete, and not a high precision timer).  Once either the <guibutton>Ok</guibutton> or <guibutton>Apply</guibutton> buttons are pressed, &kst; will begin performing an image export to the specified file names at the interval selected, silently overwriting the existing files.  This will continue until <guilabel>Save Once</guilabel> is selected and the tabs are exported, or &kst; is exited.  A web page based on this is, admittedly, a little hacky, as it can be subject to displaying partial images if the write is not complete, but it does make for a very quick and easy way of making a kst session viewable remotely.
+Save the images again and again, with this much time between them, until you
+choose <guilabel>Save once</guilabel> or close &kst;. The files are replaced
+without asking.
 </para>
+</listitem>
+</varlistentry>
+</variablelist>
+<para>
+Autosaving is a quick way to show live plots on a web page. A browser may
+occasionally load an image before it is completely written. If that matters, a
+script can export the plots and then move them into place; see <link
+linkend="scripting-export">Exporting plots from scripts</link>.
+</para>
+<para>
+To save images without opening a window, use <literal>--png</literal> on the
+<link linkend="commandline-options">command line</link>.
+</para>
+</sect1>
 
+
+<sect1 id="logentry">
+<title>Log Entries</title>
+<para>
+While you watch an experiment, you may want to note what you see.
+<menuchoice><guimenu>File</guimenu><guimenuitem>Log
+Entry...</guimenuitem></menuchoice> saves a picture of the current tab, and a
+text file with the message you type, in a folder you choose. It can then run a
+command of your own, for example to send them to an electronic logbook. In the
+command, <literal>$imagefile</literal>, <literal>$messagefile</literal> and
+<literal>$user</literal> stand for the names of the two files and your name.
+</para>
 </sect1>
 
 </chapter>

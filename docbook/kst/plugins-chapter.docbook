@@ -1,2327 +1,1126 @@
 <chapter id="pluginsandfilters">
 <title>Plugins, Fits, and Filters</title>
-
-<sect1>
-<title>Using Plugins, Fits, and Filters</title>
 <para>
-Many of the mathematical data operators in &kst;, including fits and filters, are implemented as plugins.  Plugins are loaded at run time and use a stable API, so it is possible to write your own plugins and include them in your local installation without re-compiling &kst;.  Fits and Filters are simply subsets of the set of plugins, and thus behave identically to generic plugins, with the exception of additional convenience dialog functionality when selected from the plot context menu.  See <link linkend="fits">here</link> for a general description of the creation of fits and filters.
+&kst; does much of its mathematics in plugins. This chapter describes how to
+use them, and is a reference for all of the plugins that come with &kst;.
 </para>
 
+<sect1 id="usingplugins">
+<title>Using Plugins</title>
 <para>
-  To date, there are more than 25 built-in plugins available in &kst; that perform functions from taking cross correlations of two vectors to producing periodograms of a data set.  The following screenshot shows the settings window for a typical plugin, created by selecting the desired plugin from the <guimenu>Standard Plugin</guimenu>, <guimenu>Fit Plugin</guimenu> or <guimenu>Filter Plugin</guimenu> submenus in the <guimenu>Create</guimenu> toolbar menu.
+There are three kinds of plugin. They all work in the same way, and differ
+only in where you find them:
 </para>
-
-
+<itemizedlist>
+<listitem>
+<para>
+<emphasis>Fits</emphasis> find the parameters of a function that describes a
+curve. Right-click a plot and open <guimenuitem>Create Fit</guimenuitem>, or
+choose <menuchoice><guimenu>Create</guimenu><guimenuitem>Fit
+Plugin</guimenuitem></menuchoice>.
+</para>
+</listitem>
+<listitem>
+<para>
+<emphasis>Filters</emphasis> make a changed copy of a vector. Right-click a
+plot and open <guimenuitem>Create Filter</guimenuitem>, or choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Filter
+Plugin</guimenuitem></menuchoice>.
+</para>
+</listitem>
+<listitem>
+<para>
+<emphasis>Standard plugins</emphasis> do everything else. Choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Standard
+Plugin</guimenuitem></menuchoice>.
+</para>
+</listitem>
+</itemizedlist>
+<para>
+The context menu is the easier way to make fits and filters: it fills in the
+vectors from the curve you choose, and plots the result. <link
+linkend="fits">Fits</link> and <link linkend="filters">Filters</link> in an
+earlier chapter show how.
+</para>
+<para>
+When you use the <guimenuitem>Create</guimenuitem> menu, the dialog asks for
+the plugin's inputs:
+</para>
 <screenshot>
-<screeninfo>Plugins Window</screeninfo>
+<screeninfo>The dialog of a standard plugin</screeninfo>
 <mediaobject>
 <imageobject>
-<imagedata fileref="Screenshot-kst-plugin.png" format="PNG" />
+<imagedata fileref="Screenshot-kst-plugin.png" format="PNG"/>
 </imageobject>
 <textobject>
-<phrase>Plugins Windowpluginswindow</phrase>
+<phrase>The dialog of a standard plugin</phrase>
 </textobject>
 </mediaobject>
 </screenshot>
-
 <para>
-The following sections describe the purpose, key algorithms or formulas used to perform calculations,
-and inputs and outputs for each plugin.  Note that fitting and filtering plugins are included in the following sections.
-</para>
-
-
-<!-- Begin the long plugins section.  -->
-<sect2 id="plugin-autocorrelation">
-<title>Autocorrelation</title>
-<para>
-The autocorrelation plugin calculates correlation values between a series (vector) and a lagged version
-of itself, using lag values from <literal>floor(-(N-1)/2)</literal> to <literal>floor((N-1)/2)</literal>, where <literal>N</literal>
-is the number of points in the data set.  The time
-vector is not an input as it is assumed that the data is sampled at equal time intervals.  The correlation
-value <literal>r</literal> at lag <literal>k</literal> is:
+For each input, choose a vector or a scalar. Where a scalar is needed you can
+also type a number. If you choose a scalar, such as the mean of a vector or a
+parameter of a fit, the plugin is recalculated when it changes.
 </para>
 <para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-autocorrelation.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>Autocorrelation formula</phrase>
-</textobject>
-</inlinemediaobject>
+The outputs are ordinary vectors and scalars. &kst; does not plot them by
+itself in this case. To see one, choose
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Curve</guimenuitem></menuchoice>
+and select it, or right-click it in the <link linkend="datamanager">Data
+Manager</link>, where you find it by expanding the plugin.
 </para>
+<para>
+Plugins can also be used from <link
+linkend="scripting-plugins">scripts</link>. To write your own, see <link
+linkend="creatingplugins">Creating Additional Plugins</link>.
+</para>
+<note>
+<para>
+Unless something else is said below, plugins that take a single vector assume
+that its samples are evenly spaced.
+</para>
+</note>
+</sect1>
 
-<sect3 id="plugin-autocorrelation-inputs">
-<title>Inputs</title>
+
+<sect1 id="fitplugins">
+<title>Fit Plugins</title>
+
+<sect2 id="aboutfits">
+<title>About the Fits</title>
+<para>
+Each fit takes an X vector and a Y vector, the data. If they have different
+lengths, X is interpolated to the length of Y. All fits produce these outputs,
+except where noted:
+</para>
 <variablelist>
-
 <varlistentry>
-<term>X Array (vector)</term>
+<term><literal>Fit</literal></term>
 <listitem>
 <para>
-The array <literal>x</literal> of values to calculate correlation values for.
+The fitted function at each X.
 </para>
 </listitem>
 </varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-autocorrelation-outputs">
-<title>Outputs</title>
-<variablelist>
-
 <varlistentry>
-<term>Step Number (vector)</term>
+<term><literal>Residuals</literal></term>
 <listitem>
 <para>
-The array of step, or lag values.
+Y minus the fit.
 </para>
 </listitem>
 </varlistentry>
-
 <varlistentry>
-<term>Correlation Value (vector)</term>
+<term><literal>Parameters Vector</literal></term>
 <listitem>
 <para>
-The array of correlation values calculated using the corresponding step number in the Step Number vector.
+The parameters, in the order in which they are listed below. Each parameter is
+also a scalar with its own name.
 </para>
 </listitem>
 </varlistentry>
-
-</variablelist>
-</sect3>
-
-</sect2>
-
-<sect2 id="plugin-bin">
-<title>Bin</title>
-<para>
-The bin plugin bins elements of a single data vector into bins of a specified size.  The value of each bin is the mean
-of the elements belonging to the bin. For example, if the bin size is <literal>3</literal>, and the input vector is
-<literal>[9,2,7,3,4,74,5,322,444,2,1]</literal>, then the outputted bins would be
-<literal>[6,27,257]</literal>.  Note that any elements remaining at the end of the input vector that do not form a complete
-bin (in this case, elements <literal>2</literal> and <literal>1</literal>), are simply discarded.
-</para>
-<sect3 id="plugin-bin-inputs">
-<title>Inputs</title>
-<variablelist>
-
 <varlistentry>
-<term>Input Vector (vector)</term>
+<term><literal>Covariance</literal></term>
 <listitem>
 <para>
-The vector to bin.
+The covariance matrix of the parameters, row by row. For the linear and
+gradient fits, see those fits.
 </para>
 </listitem>
 </varlistentry>
-
 <varlistentry>
-<term>Bin Size (scalar)</term>
+<term><literal>chi^2/nu</literal></term>
 <listitem>
 <para>
-The size to use for each bin.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-bin-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Bins (vector)</term>
-<listitem>
-<para>
-The array of means for each bin.
+A measure of the misfit; see below.
 </para>
 </listitem>
 </varlistentry>
 </variablelist>
-</sect3>
-
-</sect2>
-
-<sect2 id="plugin-butterworth_bandpass">
-<title>Butterworth band-pass</title>
 <para>
-The Butterworth band-pass plugin filters a set of data by calculating
-the Fourier transform of the data and recalculating the
-the frequency responses using the following formula
+The names of the weighted fits contain <emphasis>Weighted</emphasis>. They
+also take a vector of weights, one for each sample. What to use as the weight
+depends on the fit, if σ is the uncertainty of a sample:
+</para>
+<informaltable>
+<tgroup cols="3">
+<thead>
+<row>
+<entry>Fits</entry>
+<entry>Weight</entry>
+<entry><literal>chi^2/nu</literal></entry>
+</row>
+</thead>
+<tbody>
+<row>
+<entry>Linear, gradient, polynomial and sinusoid</entry>
+<entry>1/σ²</entry>
+<entry>Chi squared per degree of freedom. It is close to 1 for a good fit with the right weights.</entry>
+</row>
+<row>
+<entry>Exponential, Gaussian and Lorentzian</entry>
+<entry>1/σ</entry>
+<entry>The square root of the sum of the squares of the weighted residuals. It is <emphasis>not</emphasis> divided by the number of degrees of freedom.</entry>
+</row>
+</tbody>
+</tgroup>
+</informaltable>
+<para>
+In the unweighted fits, every weight is 1. You can make the weights with an
+<link linkend="equations">equation</link>, such as <literal>1/[Error
+(V3)]^2</literal>.
 </para>
 <para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-bandpass.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>Autocorrelation formula</phrase>
-</textobject>
-</inlinemediaobject>
+The exponential, Gaussian and Lorentzian fits improve a first guess step by
+step, and may not find the answer if the data hardly resemble the function.
+Always plot the fit over the data. It often helps to read in only the part of
+the data around a peak.
 </para>
-<para>
-where <literal>f</literal> is the frequency, <literal>f<subscript>c</subscript></literal> is
-the low frequency cutoff, <literal>b</literal> is the bandwidth of the band to pass, and
-<literal>n</literal> is the order of the Butterworth filter.  The inverse Fourier transform
-is then calculated using the new filtered frequency responses.
-</para>
-
-<sect3 id="plugin-butterworth_bandpass-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array of values to filter.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Order (scalar)</term>
-<listitem>
-<para>
-The order of the Butterworth filter to use.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Low cutoff frequency (scalar)</term>
-<listitem>
-<para>
-The low cutoff frequency of the Butterworth band pass filter.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Band width (scalar)</term>
-<listitem>
-<para>
-The width of the band to pass.  This should be the difference between the desired high
-cutoff frequency and the low cutoff frequency.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-butterworth_bandpass-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Filtered (vector)</term>
-<listitem>
-<para>
-The array of filtered data values.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-</sect2>
-
-<sect2 id="plugin-butterworth_bandstop">
-<title>Butterworth band-stop</title>
-<para>
-The Butterworth band-stop plugin filters a set of data by calculating
-the Fourier transform of the data and recalculating the
-the frequency responses using the following formula
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-bandstop.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>Autocorrelation formula</phrase>
-</textobject>
-</inlinemediaobject>
-</para>
-<para>
-where <literal>f</literal> is the frequency, <literal>f<subscript>c</subscript></literal> is
-the low frequency cutoff, <literal>b</literal> is the bandwidth of the band to stop, and
-<literal>n</literal> is the order of the Butterworth filter.  The inverse Fourier transform
-is then calculated using the new filtered frequency responses.
-</para>
-<sect3 id="plugin-butterworth_bandstop-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array of values to filter.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Order (scalar)</term>
-<listitem>
-<para>
-The order of the Butterworth filter to use.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Low cutoff frequency (scalar)</term>
-<listitem>
-<para>
-The low cutoff frequency of the Butterworth band stop filter.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Band width (scalar)</term>
-<listitem>
-<para>
-The width of the band to stop.  This should be the difference between the desired high
-cutoff frequency and the low cutoff frequency.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-butterworth_bandstop-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Filtered (vector)</term>
-<listitem>
-<para>
-The array of filtered data values.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-</sect2>
-
-<sect2 id="plugin-butterworth_highpass">
-<title>Butterworth high-pass</title>
-<para>
-The Butterworth high-pass plugin filters a set of data by calculating
-the Fourier transform of the data and recalculating the
-the frequency responses using the following formula
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-highpass.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>Autocorrelation formula</phrase>
-</textobject>
-</inlinemediaobject>
-</para>
-<para>
-where <literal>f</literal> is the frequency, <literal>f<subscript>c</subscript></literal> is
-the high frequency cutoff, and
-<literal>n</literal> is the order of the Butterworth filter.  The inverse Fourier transform
-is then calculated using the new filtered frequency responses.
-</para>
-<sect3 id="plugin-butterworth_highpass-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array of values to filter.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Order (scalar)</term>
-<listitem>
-<para>
-The order of the Butterworth filter to use.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Cutoff frequency (scalar)</term>
-<listitem>
-<para>
-The cutoff frequency of the Butterworth high pass filter.
-</para>
-</listitem>
-</varlistentry>
-
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-butterworth_highpass-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Filtered (vector)</term>
-<listitem>
-<para>
-The array of filtered data values.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-</sect2>
-
-<sect2 id="plugin-butterworth_lowpass">
-<title>Butterworth low-pass</title>
-<para>
-The Butterworth low-pass plugin filters a set of data by calculating
-the Fourier transform of the data and recalculating the
-the frequency responses using the following formula
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-lowpass.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>Autocorrelation formula</phrase>
-</textobject>
-</inlinemediaobject>
-</para>
-<para>
-where <literal>f</literal> is the frequency, <literal>f<subscript>c</subscript></literal> is
-the low frequency cutoff, and
-<literal>n</literal> is the order of the Butterworth filter.  The inverse Fourier transform
-is then calculated using the new filtered frequency responses.
-</para>
-<sect3 id="plugin-butterworth_lowpass-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array of values to filter.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Order (scalar)</term>
-<listitem>
-<para>
-The order of the Butterworth filter to use.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Cutoff frequency (scalar)</term>
-<listitem>
-<para>
-The cutoff frequency of the Butterworth low pass filter.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-butterworth_lowpass-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Filtered (vector)</term>
-<listitem>
-<para>
-The array of filtered data values.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
 </sect2>
 
 
-
-
-<sect2 id="plugin-chop">
-<title>Chop</title>
+<sect2 id="plugin-kstfit_linear_unweighted">
+<title>Linear Fit</title>
 <para>
-The chop plugin takes an input vector and divides it into two vectors.  Every second element in the
-input vector is placed in one output vector, while all other elements from the input vector are placed
-in another output vector.
+Fits a straight line, y = a + bx.
 </para>
-
-<sect3 id="plugin-chop-inputs">
-<title>Inputs</title>
 <variablelist>
-
 <varlistentry>
-<term>Array (vector)</term>
+<term>Parameters</term>
 <listitem>
 <para>
-The array of values to perform the chop on.
+<literal>Intercept</literal> (a) and <literal>Gradient</literal> (b).
 </para>
 </listitem>
 </varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-chop-outputs">
-<title>Outputs</title>
-<variablelist>
-
 <varlistentry>
-<term>Odd Array (vector)</term>
+<term>Other outputs</term>
 <listitem>
 <para>
-The array containing the odd part of the input array (i.e. it contains the first element of the
-input array).
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Even Array (vector)</term>
-<listitem>
-<para>
-The array containing the even part of the input array (i.e. it does not contain the first element
-of the input array).
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Difference Array (vector)</term>
-<listitem>
-<para>
-The array containing the elements of the odd array minus the respective elements of the even array.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Index Array (vector)</term>
-<listitem>
-<para>
-An index array the same length as the other three output arrays.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-</sect2>
-
-<sect2 id="plugin-convolution">
-<title>Convolution</title>
-<para>
-The convolution plugin generates the convolution of one vector with another.  The convolution of two functions
-<literal>f</literal> and <literal>g</literal> is given by:
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-convolution.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-</para>
-<para>
-The order of the vectors does not matter, since <literal>f*g=g*f</literal>.  In addition,
-the vectors do not need to be of the same size,
-as the plugin will automatically extrapolate the smaller vector.
-</para>
-<sect3 id="plugin-convolution-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Array One (vector)</term>
-<listitem>
-<para>
-One of the pair of arrays to take the convolution of.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Array Two (vector)</term>
-<listitem>
-<para>
-One of the pair of arrays to take the convolution of.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-convolution-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Convolved (vector)</term>
-<listitem>
-<para>
-The convolution of the two input vectors.
+<literal>Lo Vector</literal> and <literal>Hi Vector</literal> are the fit
+minus and plus one standard deviation. <literal>Covariance</literal> has three
+elements: the variance of a, the covariance of a and b, and the variance of b.
 </para>
 </listitem>
 </varlistentry>
 </variablelist>
-</sect3>
-
 </sect2>
 
 
-
-
-<sect2 id="plugin-crosscorrelation">
-<title>Crosscorrelation</title>
+<sect2 id="plugin-kstfit_linear_weighted">
+<title>Linear Weighted Fit</title>
 <para>
-The crosscorrelation plugin calculates correlation values between two series (vectors) <literal>x</literal> and
-<literal>y</literal>,
- using lag values from <literal>floor(-(N-1)/2)</literal> to <literal>floor((N-1)/2)</literal>, where <literal>N</literal>
-is the number of elements in the longer vector.  The shorter vector is padded to the length of the
-longer vector using <literal>0</literal>s.  The time
-vector is not an input as it is assumed that the data is sampled at equal time intervals.  The correlation
-value <literal>r</literal> at lag <literal>k</literal> is:
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-crosscorrelation.png" format="PNG" />
-</imageobject>
-<textobject>
-<phrase>crosscorrelation formula</phrase>
-</textobject>
-</inlinemediaobject>
-</para>
-
-<sect3 id="plugin-crosscorrelation-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array <literal>x</literal> used in the cross-correlation formula.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Y Array (vector)</term>
-<listitem>
-<para>
-The array <literal>y</literal> used in the cross-correlation formula.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-crosscorrelation-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Step Number (vector)</term>
-<listitem>
-<para>
-The array of step, or lag values.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Correlation Value (vector)</term>
-<listitem>
-<para>
-The array of correlation values calculated using the corresponding step number in the Step Number vector.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-</sect2>
-
-
-<sect2 id="plugin-deconvolution">
-<title>Deconvolution</title>
-<para>
-The deconvolution plugin generates the deconvolution of one vector with another.  Deconvolution is the inverse of
-convolution.  Given the convolved vector <literal>h</literal> and another vector <literal>g</literal>, the deconvolution
-<literal>f</literal> is given by:
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-deconvolution.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-</para>
-<para>
-The vectors do not need to be of the same size,
-as the plugin will automatically extrapolate the shorter vector.  The shorter vector is assumed to be the
-response function <literal>g</literal>.
-</para>
-<sect3 id="plugin-deconvolution-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Array One (vector)</term>
-<listitem>
-<para>
-One of the pair of arrays to take the deconvolution of.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Array Two (vector)</term>
-<listitem>
-<para>
-One of the pair of arrays to take the deconvolution of.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-deconvolution-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Deconvolved (vector)</term>
-<listitem>
-<para>
-The deconvolution of the two input vectors.
-</para>
-</listitem>
-</varlistentry>
-</variablelist>
-</sect3>
-
-</sect2>
-
-
-<sect2 id="plugin-kstfit_exponential_weighted">
-<title>Fit exponential weighted</title>
-<para>
-The Fit exponential weighted plugin performs a weighted non-linear least-squares fit
-to an exponential model:
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-exponentialfitequation.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-</para>
-
-
-<para>
-An initial estimate of
-<literal>a=1.0</literal>,
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Symbol-kst-lambda.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject><literal>=0</literal>, and
-<literal>b=0</literal> is used. The plugin subsequently iterates to the solution
-until a precision of <literal>1.0e-4</literal> is reached or 500 iterations have been performed.
-</para>
-
-<sect3 id="plugin-kstfit_exponential_weighted-inputs">
-<title>Inputs</title>
-
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array of x values for the data points to be fitted.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Y Array (vector)</term>
-<listitem>
-<para>
-The array of y values for the data points to be fitted.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Weights (vector)</term>
-<listitem>
-<para>
-The array of weights to use for the fit.
-</para>
-</listitem>
-</varlistentry>
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-kstfit_exponential_weighted-outputs">
-<title>Outputs</title>
-
-<variablelist>
-
-<varlistentry>
-<term>Y Fitted (vector)</term>
-<listitem>
-<para>
-The array of fitted y values.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Residuals (vector)</term>
-<listitem>
-<para>
-The array of residuals.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Parameters (vector)</term>
-<listitem>
-<para>
-The best fit parameters <literal>a</literal>,
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Symbol-kst-lambda.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>, and
-<literal>b</literal>.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Covariance (vector)</term>
-<listitem>
-<para>
-The covariance matrix of the model parameters, returned row after row in the vector.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>chi^2/nu (scalar)</term>
-<listitem>
-<para>
-The weighted sum of squares of the residuals, divided by the degrees of freedom.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-</sect2>
-
-<sect2 id="plugin-kstfit_exponential_unweighted">
-<title>Fit exponential</title>
-<para>
-The Fit exponential plugin is identical in function to the
-<link linkend="plugin-kstfit_exponential_weighted">Fit exponential weighted</link>
-plugin with the exception that the weight value <literal>w<subscript>i</subscript></literal>
-is equal to <literal>1</literal> for all index values <literal>i</literal>.  As a result, the
-Weights (vector) input does not exist.
+The <link linkend="plugin-kstfit_linear_unweighted">linear fit</link>, with
+weights of 1/σ².
 </para>
 </sect2>
 
-<sect2 id="plugin-kstfit_gaussian_weighted">
-<title>Fit gaussian weighted</title>
-<para>
-The Fit gaussian weighted plugin performs a weighted non-linear least-squares fit
-to a Gaussian model:
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-gaussianfitequation.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-</para>
 
+<sect2 id="plugin-kstfit_gradient_unweighted">
+<title>Gradient Fit</title>
 <para>
-An initial estimate of
-<literal>a=</literal>(maximum of the y values),
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Symbol-kst-mu.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject><literal>=</literal>(mean of the x values), and
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Symbol-kst-sigma.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject><literal>=</literal>(the midpoint of the x values)
-is used. The plugin subsequently iterates to the solution
-until a precision of <literal>1.0e-4</literal> is reached or 500 iterations have been performed.
+Fits a straight line through the origin, y = bx.
 </para>
-
-<sect3 id="plugin-kstfit_gaussian_weighted-inputs">
-<title>Inputs</title>
-
 <variablelist>
-
 <varlistentry>
-<term>X Array (vector)</term>
+<term>Parameters</term>
 <listitem>
 <para>
-The array of x values for the data points to be fitted.
+<literal>Gradient</literal> (b).
 </para>
 </listitem>
 </varlistentry>
-
 <varlistentry>
-<term>Y Array (vector)</term>
+<term>Other outputs</term>
 <listitem>
 <para>
-The array of y values for the data points to be fitted.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Weights (vector)</term>
-<listitem>
-<para>
-The array of weights to use for the fit.
+<literal>Lo Vector</literal> and <literal>Hi Vector</literal> are the fit
+minus and plus one standard deviation. The first element of
+<literal>Covariance</literal> is the variance of b.
 </para>
 </listitem>
 </varlistentry>
 </variablelist>
-</sect3>
-
-<sect3 id="plugin-kstfit_gaussian_weighted-outputs">
-<title>Outputs</title>
-
-<variablelist>
-
-<varlistentry>
-<term>Y Fitted (vector)</term>
-<listitem>
-<para>
-The array of fitted y values.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Residuals (vector)</term>
-<listitem>
-<para>
-The array of residuals.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Parameters (vector)</term>
-<listitem>
-<para>
-The best fit parameters
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Symbol-kst-mu.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>,
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Symbol-kst-sigma.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>, and
-<literal>a</literal>.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Covariance (vector)</term>
-<listitem>
-<para>
-The covariance matrix of the model parameters, returned row after row in the vector.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>chi^2/nu (scalar)</term>
-<listitem>
-<para>
-The weighted sum of squares of the residuals, divided by the degrees of freedom.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-</sect2>
-
-<sect2 id="plugin-kstfit_gaussian_unweighted">
-<title>Fit gaussian</title>
-<para>
-The Fit gaussian plugin is identical in function to the
-<link linkend="plugin-kstfit_gaussian_weighted">Fit gaussian weighted</link>
-plugin with the exception that the weight value <literal>w<subscript>i</subscript></literal>
-is equal to <literal>1</literal> for all index values <literal>i</literal>.  As a result, the
-Weights (vector) input does not exist.
-</para>
 </sect2>
 
 
 <sect2 id="plugin-kstfit_gradient_weighted">
-<title>Fit gradient weighted</title>
+<title>Gradient Weighted Fit</title>
 <para>
-The gradient weighted plugin performs a weighted least-squares fit to a straight line
-model without a constant term:
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-gradientequation.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-</para>
-<para>
-The best-fit is found by minimizing the weighted sum of squared residuals:
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-gradientsumofsquares.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-</para>
-<para>
-for <literal>b</literal>,
-where <literal>w<subscript>i</subscript></literal> is the weight at index <literal>i</literal>.
-</para>
-<sect3 id="plugin-kstfit_gradient_weighted-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array of x values for the data points to be fitted.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Y Array (vector)</term>
-<listitem>
-<para>
-The array of y values for the data points to be fitted.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Weights (vector)</term>
-<listitem>
-<para>
-The array containing weights to be used for the fit.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-kstfit_gradient_weighted-outputs">
-<title>Outputs</title>
-<variablelist>
-<varlistentry>
-<term>Y Fitted (vector)</term>
-<listitem>
-<para>
-The array of y values for the points representing the best-fit line.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Residuals (vector)</term>
-<listitem>
-<para>
-The array of residuals, or differences between the y values of the best-fit line and the y values
-of the data points.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Parameters (vector)</term>
-<listitem>
-<para>
-The parameter <literal>b</literal> of the best-fit.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Covariance (vector)</term>
-<listitem>
-<para>
-The estimated covariance matrix, returned row after row, starting with row 0.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Y Lo (vector)</term>
-<listitem>
-<para>
-The corresponding value in Y Fitted minus the standard deviation of the best-fit function at
-the corresponding x value.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Y Hi (vector)</term>
-<listitem>
-<para>
-The corresponding value in Y Fitted plus the standard deviation of the best-fit function at
-the corresponding x value.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>chi^2/nu (scalar)</term>
-<listitem>
-<para>
-The value of the sum of squares of the residuals, divided by the degrees of freedom.
-</para>
-</listitem>
-</varlistentry>
-
-
-</variablelist>
-</sect3>
-</sect2>
-
-<sect2 id="plugin-kstfit_gradient_unweighted">
-<title>Fit gradient</title>
-<para>
-The Fit linear plugin is identical in function to the
-<link linkend="plugin-kstfit_gradient_weighted">Fit gradient weighted</link>
-plugin with the exception that the weight value <literal>w<subscript>i</subscript></literal>
-is equal to <literal>1</literal> for all index values <literal>i</literal>.  As a result, the
-Weights (vector) input does not exist.
+The <link linkend="plugin-kstfit_gradient_unweighted">gradient fit</link>,
+with weights of 1/σ².
 </para>
 </sect2>
 
 
-
-<sect2 id="plugin-kstfit_linear_weighted">
-<title>Fit linear weighted</title>
+<sect2 id="plugin-kstfit_polynomial_unweighted">
+<title>Polynomial Fit</title>
 <para>
-The Fit linear weighted plugin performs a weighted least-squares fit to a straight line model:
+Fits a polynomial, y = c₀ + c₁x + c₂x² + …, up to the order you choose.
 </para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-linefitequation.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-</para>
-<para>
-The best-fit is found by minimizing the weighted sum of squared residuals:
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-linefitsumofsquaredresiduals.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-</para>
-<para>
-for <literal>a</literal> and <literal>b</literal>,
-where <literal>w<subscript>i</subscript></literal> is the weight at index <literal>i</literal>.
-</para>
-<sect3 id="plugin-kstfit_linear_weighted-inputs">
-<title>Inputs</title>
 <variablelist>
-
 <varlistentry>
-<term>X Array (vector)</term>
+<term>Inputs</term>
 <listitem>
 <para>
-The array of x values for the data points to be fitted.
+X, Y, and <literal>Order</literal> (2 by default).
 </para>
 </listitem>
 </varlistentry>
-
 <varlistentry>
-<term>Y Array (vector)</term>
+<term>Parameters</term>
 <listitem>
 <para>
-The array of y values for the data points to be fitted.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Weights (vector)</term>
-<listitem>
-<para>
-The array containing weights to be used for the fit.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-kstfit_linear_weighted-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Y Fitted (vector)</term>
-<listitem>
-<para>
-The array of y values for the points representing the best-fit line.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Residuals (vector)</term>
-<listitem>
-<para>
-The array of residuals, or differences between the y values of the best-fit line and the y values
-of the data points.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Parameters (vector)</term>
-<listitem>
-<para>
-The parameters <literal>a</literal> and <literal>b</literal> of the best-fit.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Covariance (vector)</term>
-<listitem>
-<para>
-The estimated covariance matrix, returned row after row, starting with row 0.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Y Lo (vector)</term>
-<listitem>
-<para>
-The corresponding value in Y Fitted minus the standard deviation of the best-fit function at
-the corresponding x value.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Y Hi (vector)</term>
-<listitem>
-<para>
-The corresponding value in Y Fitted plus the standard deviation of the best-fit function at
-the corresponding x value.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>chi^2/nu (scalar)</term>
-<listitem>
-<para>
-The value of the sum of squares of the residuals, divided by the degrees of freedom.
-</para>
-</listitem>
-</varlistentry>
-
-
-</variablelist>
-</sect3>
-</sect2>
-
-<sect2 id="plugin-kstfit_linear_unweighted">
-<title>Fit linear</title>
-<para>
-The Fit linear plugin is identical in function to the
-<link linkend="plugin-kstfit_linear_weighted">Fit linear weighted</link>
-plugin with the exception that the weight value <literal>w<subscript>i</subscript></literal>
-is equal to <literal>1</literal> for all index values <literal>i</literal>.  As a result, the
-Weights (vector) input does not exist.
-</para>
-</sect2>
-
-
-<sect2 id="plugin-kstfit_lorentzian_weighted">
-<title>Fit lorentzian weighted</title>
-<para>
-The Fit lorentzian weighted plugin performs a weighted non-linear least-squares fit
-to a Lorentzian model:
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-lorentzianfitequation.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-</para>
-
-<para>
-An initial estimate of
-<literal>a=</literal>(maximum of the y values),
-<literal>x<subscript>0</subscript>=</literal>(mean of the x values), and
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Symbol-kst-Gamma.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject><literal>=</literal>(the midpoint of the x values)
-is used. The plugin subsequently iterates to the solution
-until a precision of <literal>1.0e-4</literal> is reached or 500 iterations have been performed.
-</para>
-
-<sect3 id="plugin-kstfit_lorentzian_weighted-inputs">
-<title>Inputs</title>
-
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array of x values for the data points to be fitted.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Y Array (vector)</term>
-<listitem>
-<para>
-The array of y values for the data points to be fitted.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Weights (vector)</term>
-<listitem>
-<para>
-The array of weights to use for the fit.
+The coefficients, starting with the constant: <literal>x^0</literal>,
+<literal>x^1</literal>, <literal>x^2</literal> and so on.
 </para>
 </listitem>
 </varlistentry>
 </variablelist>
-</sect3>
-
-<sect3 id="plugin-kstfit_lorentzian_weighted-outputs">
-<title>Outputs</title>
-
-<variablelist>
-
-<varlistentry>
-<term>Y Fitted (vector)</term>
-<listitem>
-<para>
-The array of fitted y values.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Residuals (vector)</term>
-<listitem>
-<para>
-The array of residuals.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Parameters (vector)</term>
-<listitem>
-<para>
-The best fit parameters
-<literal>x<subscript>0</subscript></literal>,
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Symbol-kst-Gamma.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>, and
-<literal>a</literal>.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Covariance (vector)</term>
-<listitem>
-<para>
-The covariance matrix of the model parameters, returned row after row in the vector.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>chi^2/nu (scalar)</term>
-<listitem>
-<para>
-The weighted sum of squares of the residuals, divided by the degrees of freedom.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-</sect2>
-
-<sect2 id="plugin-kstfit_lorentzian_unweighted">
-<title>Fit lorentzian</title>
-<para>
-The Fit lorentzian plugin is identical in function to the
-<link linkend="plugin-kstfit_lorentzian_weighted">Fit lorentzian weighted</link>
-plugin with the exception that the weight value <literal>w<subscript>i</subscript></literal>
-is equal to <literal>1</literal> for all index values <literal>i</literal>.  As a result, the
-Weights (vector) input does not exist.
-</para>
 </sect2>
 
 
 <sect2 id="plugin-kstfit_polynomial_weighted">
-<title>Fit polynomial weighted</title>
+<title>Polynomial Weighted Fit</title>
 <para>
-The Fit polynomial weighted plugin performs a weighted least-squares fit to a polynomial model:
+The <link linkend="plugin-kstfit_polynomial_unweighted">polynomial fit</link>,
+with weights of 1/σ².
 </para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-polynomialfitequation.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-</para>
-<para>
-where <literal>n</literal> is the degree of the polynomial model.
-</para>
-
-<sect3 id="plugin-kstfit_polynomial_weighted-inputs">
-<title>Inputs</title>
-
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array of x values for the data points to be fitted.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Y Array (vector)</term>
-<listitem>
-<para>
-The array of y values for the data points to be fitted.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Weights (vector)</term>
-<listitem>
-<para>
-The array of weights to use for the fit.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Order (scalar)</term>
-<listitem>
-<para>
-The order, or degree, of the polynomial model to use.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-kstfit_polynomial_weighted-outputs">
-<title>Outputs</title>
-
-<variablelist>
-
-<varlistentry>
-<term>Y Fitted (vector)</term>
-<listitem>
-<para>
-The array of fitted y values.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Residuals (vector)</term>
-<listitem>
-<para>
-The array of residuals.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Parameters (vector)</term>
-<listitem>
-<para>
-The best fit parameters <literal>c<subscript>0</subscript></literal>,
-<literal>c<subscript>1</subscript></literal>,...,
-<literal>c<subscript>n</subscript></literal>.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Covariance (vector)</term>
-<listitem>
-<para>
-The covariance matrix of the model parameters, returned row after row in the vector.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>chi^2/nu (scalar)</term>
-<listitem>
-<para>
-The weighted sum of squares of the residuals, divided by the degrees of freedom.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
 </sect2>
 
-<sect2 id="plugin-kstfit_polynomial_unweighted">
-<title>Fit polynomial</title>
+
+<sect2 id="plugin-kstfit_exponential_unweighted">
+<title>Exponential Fit</title>
 <para>
-The Fit polynomial plugin is identical in function to the
-<link linkend="plugin-kstfit_polynomial_weighted">Fit polynomial weighted</link>
-plugin with the exception that the weight value <literal>w<subscript>i</subscript></literal>
-is equal to <literal>1</literal> for all index values <literal>i</literal>.  As a result, the
-Weights (vector) input does not exist.
+Fits y = A exp((x - X_o)/τ) + C. τ is negative when the curve decays.
 </para>
+<variablelist>
+<varlistentry>
+<term>Parameters</term>
+<listitem>
+<para>
+<literal>A</literal>, <literal>τ</literal>, <literal>C</literal> and
+<literal>X_o</literal>.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect2>
+
+
+<sect2 id="plugin-kstfit_exponential_weighted">
+<title>Exponential Weighted Fit</title>
+<para>
+The <link linkend="plugin-kstfit_exponential_unweighted">exponential
+fit</link>, with weights of 1/σ.
+</para>
+</sect2>
+
+
+<sect2 id="plugin-kstfit_gaussian_unweighted">
+<title>Gaussian Fit</title>
+<para>
+Fits a Gaussian peak, y = A exp(-(x - x_o)²/2σ²) + C.
+</para>
+<variablelist>
+<varlistentry>
+<term>Inputs</term>
+<listitem>
+<para>
+X and Y. To fix C instead of fitting it, select the option to force the
+offset, and give its value.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term>Parameters</term>
+<listitem>
+<para>
+<literal>A</literal>, <literal>σ</literal>, <literal>x_o</literal> and
+<literal>C</literal>. The full width of the peak at half its height is 2.355σ.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect2>
+
+
+<sect2 id="plugin-kstfit_gaussian_weighted">
+<title>Gaussian Weighted Fit</title>
+<para>
+The <link linkend="plugin-kstfit_gaussian_unweighted">Gaussian fit</link>,
+with weights equal to one over the uncertainty of each sample.
+</para>
+</sect2>
+
+
+<sect2 id="plugin-kstfit_lorentzian_unweighted">
+<title>Lorentzian Fit</title>
+<para>
+Fits a Lorentzian peak, y = A/(1 + (x - x_o)²/h²) + C.
+</para>
+<variablelist>
+<varlistentry>
+<term>Parameters</term>
+<listitem>
+<para>
+<literal>Amplitude</literal> (A), <literal>x_o</literal>, <literal>Half
+Width</literal> (h) and <literal>Offset</literal> (C).
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect2>
+
+
+<sect2 id="plugin-kstfit_lorentzian_weighted">
+<title>Lorentzian Weighted Fit</title>
+<para>
+Fits a Lorentzian with weights of 1/σ. It uses a different form from the
+unweighted fit, with no offset: y = (S/π)(w/2)/((x - m)² + (w/2)²). S is the
+area under the peak, and w is its full width at half its height.
+</para>
+<variablelist>
+<varlistentry>
+<term>Parameters</term>
+<listitem>
+<para>
+<literal>Mean</literal> (m), <literal>Half-width</literal> (w, which is in
+fact the full width) and <literal>Scale</literal> (S).
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+<para>
+If the data have a background, subtract it first.
+</para>
+</sect2>
+
+
+<sect2 id="plugin-kstfit_sinusoid_unweighted">
+<title>Sinusoid Fit</title>
+<para>
+Fits a constant and a sine wave whose period P you know, optionally with
+harmonics: y = m + a cos(2πx/P) - b sin(2πx/P) + …
+</para>
+<variablelist>
+<varlistentry>
+<term>Inputs</term>
+<listitem>
+<para>
+X, Y, the <literal>Period</literal> P in units of X, and
+<literal>Harmonics</literal>, the number of harmonics to fit as well (0 by
+default).
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term>Parameters</term>
+<listitem>
+<para>
+<literal>Mean</literal> (m), and then a and b, the amounts of cosine and sine.
+The amplitude is √(a² + b²). Each harmonic adds two more parameters, which are
+found only in <literal>Parameters Vector</literal>.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
 </sect2>
 
 
 <sect2 id="plugin-kstfit_sinusoid_weighted">
-<title>Fit sinusoid weighted</title>
+<title>Sinusoid Weighted Fit</title>
 <para>
-The Fit sinusoid weighted plugin performs a least-squares fit to a sinusoid model:
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-sinusoidfitequation.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-</para>
-<para>
-where <literal>T</literal> is the specified period,
-and <literal>n=2+2H</literal>, where
-<literal>H</literal> is the specified number of harmonics.
-</para>
-
-<sect3 id="plugin-kstfit_sinusoid_weighted-inputs">
-<title>Inputs</title>
-
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array of x values for the data points to be fitted.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Y Array (vector)</term>
-<listitem>
-<para>
-The array of y values for the data points to be fitted.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Weights (vector)</term>
-<listitem>
-<para>
-The array of weights to use for the fit.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Harmonics (scalar)</term>
-<listitem>
-<para>
-The number of harmonics of the sinusoid to fit.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Period (scalar)</term>
-<listitem>
-<para>
-The period of the sinusoid to fit.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-kstfit_sinusoid_weighted-outputs">
-<title>Outputs</title>
-
-<variablelist>
-
-<varlistentry>
-<term>Y Fitted (vector)</term>
-<listitem>
-<para>
-The array of fitted y values.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Residuals (vector)</term>
-<listitem>
-<para>
-The array of residuals.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Parameters (vector)</term>
-<listitem>
-<para>
-The best fit parameters <literal>c<subscript>0</subscript></literal>,
-<literal>c<subscript>1</subscript></literal>,...,
-<literal>c<subscript>n</subscript></literal>.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Covariance (vector)</term>
-<listitem>
-<para>
-The covariance matrix of the model parameters, returned row after row in the vector.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>chi^2/nu (scalar)</term>
-<listitem>
-<para>
-The weighted sum of squares of the residuals, divided by the degrees of freedom.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-</sect2>
-
-<sect2 id="plugin-kstfit_sinusoid_unweighted">
-<title>Fit sinusoid</title>
-<para>
-The Fit sinusoid plugin is identical in function to the
-<link linkend="plugin-kstfit_sinusoid_weighted">Fit sinusoid weighted</link>
-plugin with the exception that the weight value <literal>w<subscript>i</subscript></literal>
-is equal to <literal>1</literal> for all index values <literal>i</literal>.  As a result, the
-Weights (vector) input does not exist.
+The <link linkend="plugin-kstfit_sinusoid_unweighted">sinusoid fit</link>,
+with weights of 1/σ².
 </para>
 </sect2>
 
 
-
-
-
-
-<sect2 id="plugin-kstinterp_akima">
-<title>Interpolation Akima spline</title>
+<sect2 id="plugin-kneefrequency">
+<title>Knee Frequency Fit</title>
 <para>
-The Interpolation Akima spline plugin generates a non-rounded Akima spline interpolation for the supplied data set,
-using natural boundary conditions.
+Describes the spectrum of a detector whose noise is white at high frequencies
+and rises as 1/f^a at low ones. Use the frequencies of a power spectrum as X
+and the spectrum as Y.
 </para>
-
-<sect3 id="plugin-kstinterp_akima-inputs">
-<title>Inputs</title>
 <variablelist>
-
 <varlistentry>
-<term>X Array (vector)</term>
+<term>Inputs</term>
 <listitem>
 <para>
-The array of x values of the data points to generate the interpolation for.
+X, Y, the highest frequency at which the 1/f^a noise dominates, the lowest
+frequency at which the white noise does, and C, which defines the knee. The
+knee is where the 1/f^a part is C times the white noise.
 </para>
 </listitem>
 </varlistentry>
-
-
 <varlistentry>
-<term>Y Array (vector)</term>
+<term>Outputs</term>
 <listitem>
 <para>
-The array of y values of the data points to generate the interpolation for.
+<literal>Fit</literal>, <literal>Residuals</literal> and <literal>Parameters
+Vector</literal>. The fit is zero between the two frequencies.
 </para>
 </listitem>
 </varlistentry>
-
 <varlistentry>
-<term>X' Array (vector)</term>
+<term>Parameters</term>
 <listitem>
 <para>
-The array of x values for which interpolated y values are desired.
+<literal>White Noise Limit</literal>, <literal>White Noise Sigma</literal>,
+<literal>1/f^a Amplitude</literal>, <literal>1/f^a Power Law a</literal> and
+<literal>Knee Frequency</literal>.
 </para>
 </listitem>
 </varlistentry>
-
 </variablelist>
-</sect3>
-
-<sect3 id="plugin-kstinterp_akima-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Y Interpolated (vector)</term>
-<listitem>
-<para>
-The interpolated y values.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
 </sect2>
 
-<sect2 id="plugin-kstinterp_akima_periodic">
-<title>Interpolation Akima spline periodic</title>
+</sect1>
+
+
+<sect1 id="filterplugins">
+<title>Filter Plugins</title>
 <para>
-The kstinterp akima periodic plugin generates a non-rounded Akima spline interpolation for the supplied data set,
-using periodic boundary conditions.
+The output of every filter has as many samples as its input.
 </para>
 
-<sect3 id="plugin-kstinterp_akima_periodic-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
+<sect2 id="butterworthfilters">
+<title>Low, High and Band Filters</title>
 <para>
-The array of x values of the data points to generate the interpolation for.
+These filters keep some frequencies and remove others. They do not shift
+features in time, because they act on the Fourier transform of all of the
+data. The edge of the band has the shape of a Butterworth filter: the higher
+the <literal>Order</literal> (n), the sharper it is.
 </para>
-</listitem>
-</varlistentry>
-
-
-<varlistentry>
-<term>Y Array (vector)</term>
-<listitem>
 <para>
-The array of y values of the data points to generate the interpolation for.
+Frequencies are given as a fraction of the sample rate, from 0 to 0.5. If you
+would rather use Hz, type the frequency under <guilabel>f</guilabel> and the
+sample rate under <guilabel>SR</guilabel>, and &kst; works out the fraction.
 </para>
-</listitem>
-</varlistentry>
 
-<varlistentry>
-<term>X' Array (vector)</term>
-<listitem>
+<sect3 id="plugin-butterworth_lowpass">
+<title>Low Pass Filter</title>
 <para>
-The array of x values for which interpolated y values are desired.
+Keeps frequencies below the cutoff. A frequency f is multiplied by 1/(1 +
+(f/f_c)^2n), where f_c is the cutoff.
 </para>
-</listitem>
-</varlistentry>
-
-</variablelist>
 </sect3>
 
-<sect3 id="plugin-kstinterp_akima_periodic-outputs">
-<title>Outputs</title>
-<variablelist>
 
-<varlistentry>
-<term>Y Interpolated (vector)</term>
-<listitem>
+<sect3 id="plugin-butterworth_highpass">
+<title>High Pass Filter</title>
 <para>
-The interpolated y values.
+Keeps frequencies above the cutoff. A frequency f is multiplied by 1/(1 +
+(f_c/f)^2n), where f_c is the cutoff. The mean is removed.
 </para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-</sect2>
-
-<sect2 id="plugin-kstinterp_cspline">
-<title>Interpolation cubic spline</title>
-<para>
-The Interpolation cubic spline plugin generates a cubic spline interpolation for the supplied data set,
-using natural boundary conditions.
-</para>
-
-<sect3 id="plugin-kstinterp_cspline-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array of x values of the data points to generate the interpolation for.
-</para>
-</listitem>
-</varlistentry>
-
-
-<varlistentry>
-<term>Y Array (vector)</term>
-<listitem>
-<para>
-The array of y values of the data points to generate the interpolation for.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>X' Array (vector)</term>
-<listitem>
-<para>
-The array of x values for which interpolated y values are desired.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
 </sect3>
 
-<sect3 id="plugin-kstinterp_cspline-outputs">
-<title>Outputs</title>
-<variablelist>
 
-<varlistentry>
-<term>Y Interpolated (vector)</term>
-<listitem>
+<sect3 id="plugin-butterworth_bandpass">
+<title>Band Pass Filter</title>
 <para>
-The interpolated y values.
+Keeps the frequencies in a band. Give its center and its width.
 </para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-</sect2>
-
-<sect2 id="plugin-kstinterp_cspline_periodic">
-<title>Interpolation cubic spline periodic</title>
-<para>
-The Interpolation cubic spline periodic plugin generates a cubic spline interpolation for the supplied data set,
-using periodic boundary conditions.
-</para>
-
-<sect3 id="plugin-kstinterp_cspline_periodic-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array of x values of the data points to generate the interpolation for.
-</para>
-</listitem>
-</varlistentry>
-
-
-<varlistentry>
-<term>Y Array (vector)</term>
-<listitem>
-<para>
-The array of y values of the data points to generate the interpolation for.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>X' Array (vector)</term>
-<listitem>
-<para>
-The array of x values for which interpolated y values are desired.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
 </sect3>
 
-<sect3 id="plugin-kstinterp_cspline_periodic-outputs">
-<title>Outputs</title>
-<variablelist>
 
-<varlistentry>
-<term>Y Interpolated (vector)</term>
-<listitem>
+<sect3 id="plugin-butterworth_bandstop">
+<title>Band Stop Filter</title>
 <para>
-The interpolated y values.
+Removes the frequencies in a band, such as interference from the power line.
+Give its center and its width.
 </para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-</sect2>
-
-<sect2 id="plugin-kstinterp_linear">
-<title>Interpolation linear</title>
-<para>
-The Interpolation linear plugin generates a linear interpolation for the supplied data set.
-</para>
-
-<sect3 id="plugin-kstinterp_linear-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array of x values of the data points to generate the interpolation for.
-</para>
-</listitem>
-</varlistentry>
-
-
-<varlistentry>
-<term>Y Array (vector)</term>
-<listitem>
-<para>
-The array of y values of the data points to generate the interpolation for.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>X' Array (vector)</term>
-<listitem>
-<para>
-The array of x values for which interpolated y values are desired.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
 </sect3>
 
-<sect3 id="plugin-kstinterp_linear-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Y Interpolated (vector)</term>
-<listitem>
-<para>
-The interpolated y values.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-</sect2>
-
-<sect2 id="plugin-kstinterp_polynomial">
-<title>Interpolation polynomial</title>
-<para>
-The Interpolation polynomial plugin generates a polynomial interpolation for the supplied data set.
-The number of terms in the polynomial used is equal to the number of points in the supplied
-data set.
-</para>
-
-<sect3 id="plugin-kstinterp_polynomial-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>X Array (vector)</term>
-<listitem>
-<para>
-The array of x values of the data points to generate the interpolation for.
-</para>
-</listitem>
-</varlistentry>
-
-
-<varlistentry>
-<term>Y Array (vector)</term>
-<listitem>
-<para>
-The array of y values of the data points to generate the interpolation for.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>X' Array (vector)</term>
-<listitem>
-<para>
-The array of x values for which interpolated y values are desired.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-kstinterp_polynomial-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Y Interpolated (vector)</term>
-<listitem>
-<para>
-The interpolated y values.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-</sect2>
-<sect2 id="plugin-noise-addition">
-<title>Noise Addition</title>
-<para>
-The Noise addition plugin adds a Gaussian random variable to each element of the input vector.
-The Gaussian distribution used has a mean of <literal>0</literal> and the specified
-standard deviation.  The probability density function of a Gaussian random variable is:
-</para>
-<para>
-<inlinemediaobject>
-<imageobject>
-<imagedata fileref="Formula-kst-gaussianprobability.png" format="PNG"/>
-</imageobject>
-</inlinemediaobject>
-</para>
-
-<sect3 id="plugin-noise-addition-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Array (vector)</term>
-<listitem>
-<para>
-The array of elements to which random noise is to be added.
-</para>
-</listitem>
-</varlistentry>
-
-
-<varlistentry>
-<term>Sigma (scalar)</term>
-<listitem>
-<para>
-The standard deviation to use for the Gaussian distribution.
-</para>
-</listitem>
-</varlistentry>
-
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-noiseaddition-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Output Array (vector)</term>
-<listitem>
-<para>
-The array of elements with Gaussian noise added.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-</sect2>
-
-<sect2 id="plugin-periodogram">
-<title>Periodogram</title>
-<para>
-The periodogram plugin produces the periodogram of a given data set.  One of two algorithms is used depending on the
-size of the data set&mdash;a fast algorithm is used if there are greater than 100 data points, while a slower
-algorithm is used if there are less than or equal to 100 data points.
-</para>
-
-<sect3 id="plugin-periodogram-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Time Array (vector)</term>
-<listitem>
-<para>
-The array of time values of the data points to generate the interpolation for.
-</para>
-</listitem>
-</varlistentry>
-
-
-<varlistentry>
-<term>Data Array (vector)</term>
-<listitem>
-<para>
-The array of data values, dependent on the time values,
- of the data points to generate the interpolation for.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Oversampling factor (scalar)</term>
-<listitem>
-<para>
-The factor to oversample by.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Average Nyquist frequency factor (scalar)</term>
-<listitem>
-<para>
-The average Nyquist frequency factor.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
-
-<sect3 id="plugin-periodogram-outputs">
-<title>Outputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Frequency (vector)</term>
-<listitem>
-<para>
-The frequency vector.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Periodogram (vector)</term>
-<listitem>
-<para>
-The frequency response vector for the periodogram.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
-</sect3>
 </sect2>
 
 
-<sect2 id="plugin-statistics">
+<sect2 id="averagefilters">
+<title>Running Averages</title>
+
+<sect3 id="plugin-boxcar">
+<title>Boxcar Lowpass Filter</title>
+<para>
+Smooths with a running average of <literal>Samples</literal> samples, centered
+on each sample. With more than one of the <literal>Stages</literal>, the
+average is repeated with shorter boxcars, which gives a smoother filter with
+about the same cutoff.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-hpboxcar">
+<title>Boxcar Highpass Filter</title>
+<para>
+The input minus the output of the <link linkend="plugin-boxcar">boxcar lowpass
+filter</link>. It removes slow drifts.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-movingaverage">
+<title>Moving Average</title>
+<para>
+The average of each sample and those just before it,
+<literal>Samples</literal> in all. Since it looks only backward, the output
+lags behind the input. With the weighted option, newer samples count for more
+than old ones.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-movingmedian">
+<title>Moving Median</title>
+<para>
+The median of each sample and those just before it, <literal>Samples</literal>
+in all. Unlike an average, it is hardly affected by a few bad samples.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-exponential">
+<title>Exponential filter</title>
+<para>
+An exponential running average: each output is α times the new sample plus (1
+- α) times the previous output. A smaller α, from 0 to 1, gives a smoother
+result.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-cumulativeaverage">
+<title>Cumulative Average</title>
+<para>
+The average of all of the samples up to each one.
+</para>
+</sect3>
+
+</sect2>
+
+
+<sect2 id="calculusfilters">
+<title>Integrating and Differentiating</title>
+
+<sect3 id="plugin-cumulativesum">
+<title>Cumulative Sum</title>
+<para>
+The running sum of the samples, each multiplied by the step dX. If dX is the
+time between samples, this is the integral.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-differentiation">
+<title>Fixed Step Differentiation</title>
+<para>
+The difference between the next sample and this one, divided by the step dX.
+The last value is repeated, so that the output is as long as the input.
+</para>
+</sect3>
+
+</sect2>
+
+
+<sect2 id="cleaningfilters">
+<title>Cleaning Data</title>
+
+<sect3 id="plugin-despike">
+<title>Despike Filter</title>
+<para>
+Finds spikes and replaces them with the last good value. Each sample is
+compared with the average of its neighbors, <literal>Spacing</literal> samples
+away on each side. It is a spike if the difference is more than
+<literal>NSigma</literal> times what is typical of the data. Use a larger
+spacing for wider spikes.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-flag">
+<title>Flag Filter</title>
+<para>
+Replaces samples with NaN, so that they are not drawn, wherever another vector
+marks them as bad. The <literal>Mask</literal> chooses which bits of the flags
+matter. Normally a sample is good if those bits are 0; an option reverses
+this.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-unwind">
+<title>Unwind Filter</title>
+<para>
+Makes an angle continuous when it wraps around, for example from 360 back to
+0. Give the largest and smallest values of the range. <literal>Step</literal>
+is how large a jump must be to count as a wrap, as a percentage of the range
+(50 by default).
+</para>
+</sect3>
+
+
+<sect3 id="plugin-window">
+<title>Window Filter</title>
+<para>
+Replaces samples above the <literal>Maximum</literal> or below the
+<literal>Minimum</literal> with NaN, so that they are not drawn.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-shift">
+<title>Shift</title>
+<para>
+Moves the samples later by dX samples, or earlier if dX is negative. The gap
+this leaves is filled with NaN.
+</para>
+</sect3>
+
+</sect2>
+
+</sect1>
+
+
+<sect1 id="standardplugins">
+<title>Standard Plugins</title>
+
+<sect2 id="statisticsplugins">
+<title>Statistics and Binning</title>
+
+<sect3 id="plugin-statistics">
 <title>Statistics</title>
 <para>
-The statistics plugin calculates statistics for a given data set.  Most of the output scalars
-are named such that the values they represent should be apparent.  Standard formulas are used
-to calculate the statistical values.
+Calculates the mean, minimum, maximum, variance, standard deviation, median,
+absolute deviation (from the mean), skewness and kurtosis of a vector, as
+scalars. The variance is divided by n - 1, and the kurtosis of Gaussian noise
+is 0.
 </para>
-
-<sect3 id="plugin-statistics-inputs">
-<title>Inputs</title>
-<variablelist>
-
-<varlistentry>
-<term>Data Array (vector)</term>
-<listitem>
-<para>
-The array of data values to calculate statistics for.
-</para>
-</listitem>
-</varlistentry>
-
-</variablelist>
 </sect3>
 
-<sect3 id="plugin-statistics-outputs">
-<title>Outputs</title>
+
+<sect3 id="plugin-bin">
+<title>Bin</title>
+<para>
+Averages each group of <literal>Bin Size</literal> samples into one. With a
+size of 3, <literal>[9,2,7,3,4,74,5,322,444,2,1]</literal> becomes
+<literal>[6,27,257]</literal>. The two samples left over are dropped.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-syncbin">
+<title>SyncBin</title>
+<para>
+Averages Y in equal bins of X. If X scans to and fro many times, this gives
+the average of all of the scans, like a one-dimensional map.
+</para>
 <variablelist>
 <varlistentry>
-<term>Mean (scalar)</term>
+<term>Inputs</term>
 <listitem>
 <para>
-The mean of the data values.
+X, Y, the number of bins, and the range of X. If <literal>X Max</literal> is
+not greater than <literal>X Min</literal>, &kst; uses the whole range.
 </para>
 </listitem>
 </varlistentry>
-
 <varlistentry>
-<term>Minimum (scalar)</term>
+<term>Outputs</term>
 <listitem>
 <para>
-The minimum value found in the data array.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Maximum (scalar)</term>
-<listitem>
-<para>
-The maximum value found in the data array.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Variance (scalar)</term>
-<listitem>
-<para>
-The variance of the data set.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Standard deviation (scalar)</term>
-<listitem>
-<para>
-The standard deviation of the data set.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Median (scalar)</term>
-<listitem>
-<para>
-The median of the data set.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Absolute deviation (scalar)</term>
-<listitem>
-<para>
-The absolute deviation of the data set.
-</para>
-</listitem>
-</varlistentry>
-
-<varlistentry>
-<term>Skewness (scalar)</term>
-<listitem>
-<para>
-The skewness of the data set.
-</para>
-</listitem>
-</varlistentry>
-
-
-<varlistentry>
-<term>Kurtosis (scalar)</term>
-<listitem>
-<para>
-The kurtosis of the data set.
+<literal>X out</literal> (the centers of the bins), <literal>Y out</literal>
+(the averages), <literal>Y error</literal> (their uncertainties) and
+<literal>N</literal> (the number of passes through each bin).
 </para>
 </listitem>
 </varlistentry>
 </variablelist>
 </sect3>
+
+
+<sect3 id="plugin-phase">
+<title>Phase</title>
+<para>
+Folds a periodic signal, such as the light curve of a variable star, so that
+all of its cycles lie on top of each other.
+</para>
+<variablelist>
+<varlistentry>
+<term>Inputs</term>
+<listitem>
+<para>
+The times, the data, the <literal>Period</literal>, and the time at which the
+phase is 0.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term>Outputs</term>
+<listitem>
+<para>
+<literal>Phase</literal>, usually from 0 to 1 but negative for data before the
+time of zero phase, and <literal>Data Out</literal>, the data in order of
+phase.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect3>
+
+
+<sect3 id="plugin-chop">
+<title>Chop</title>
+<para>
+Separates a vector into its 1st, 3rd, 5th… samples (<literal>Odd
+Vector</literal>) and its 2nd, 4th, 6th… samples (<literal>Even
+Vector</literal>). It is meant for signals that are switched back and forth
+between a target and a reference. <literal>Difference Vector</literal> is odd
+minus even, and <literal>Index Vector</literal> counts the pairs.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-noise-addition">
+<title>Noise Addition</title>
+<para>
+Adds Gaussian noise, with the standard deviation you give, to a vector. It is
+useful for testing an analysis.
+</para>
+</sect3>
+
 </sect2>
 
-<!-- End the long plugins section -->
+
+<sect2 id="correlationplugins">
+<title>Correlation and Convolution</title>
+
+<sect3 id="plugin-autocorrelation">
+<title>Auto Correlation</title>
+<para>
+Multiplies a vector by a shifted copy of itself, and adds up the products, for
+each shift k: r(k) = Σ x(i) x(i+k).
+</para>
+<variablelist>
+<varlistentry>
+<term>Outputs</term>
+<listitem>
+<para>
+<literal>Auto-Correlated</literal> (r) and <literal>Step Value</literal> (k,
+in samples).
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+<para>
+The mean is not subtracted and the result is not normalized. For a correlation
+coefficient, first subtract the mean with an equation, then divide r by its
+value at k = 0.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-crosscorrelation">
+<title>Cross Correlation</title>
+<para>
+Does the same with two vectors. The result peaks at the delay between them.
+The two vectors must have the same length.
+</para>
+<variablelist>
+<varlistentry>
+<term>Outputs</term>
+<listitem>
+<para>
+<literal>C</literal> (the correlation) and <literal>Offset</literal> (the
+shift, in samples).
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect3>
+
+
+<sect3 id="plugin-convolution">
+<title>Convolve</title>
+<para>
+Convolves two vectors. The shorter one is taken as the response, with its
+middle sample as time zero, so that the result is not shifted. The output is
+as long as the longer vector.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-deconvolution">
+<title>Deconvolve</title>
+<para>
+Undoes a <link linkend="plugin-convolution">convolution</link> with a known
+response, which is the shorter vector. It divides by the Fourier transform of
+the response, so it greatly magnifies noise at frequencies where the response
+is weak.
+</para>
+</sect3>
+
+</sect2>
+
+
+<sect2 id="spectralplugins">
+<title>Spectra</title>
+<para>
+For ordinary spectra, use
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Power
+Spectrum</guimenuitem></menuchoice> and
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Spectrogram</guimenuitem></menuchoice>
+instead.
+</para>
+
+<sect3 id="plugin-periodogram">
+<title>Periodogram</title>
+<para>
+A spectrum for data that are <emphasis>not</emphasis> evenly spaced in time,
+by the method of Lomb and Scargle.
+</para>
+<variablelist>
+<varlistentry>
+<term>Inputs</term>
+<listitem>
+<para>
+The times, the data, an oversampling factor (4 is typical), which sets how
+closely the frequencies are spaced, and the highest frequency, as a multiple
+of the average Nyquist frequency.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term>Outputs</term>
+<listitem>
+<para>
+<literal>Frequency</literal> and <literal>Periodogram</literal>, which is
+relative to the variance of the data.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect3>
+
+
+<sect3 id="plugin-crossspectrum">
+<title>Cross Spectrum</title>
+<para>
+The cross power spectrum of two vectors, which shows the frequencies they have
+in common.
+</para>
+<variablelist>
+<varlistentry>
+<term>Inputs</term>
+<listitem>
+<para>
+The two vectors, the length of the FFTs as a power of 2, and the sample rate.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term>Outputs</term>
+<listitem>
+<para>
+<literal>Frequency</literal>, and the <literal>Real</literal> and
+<literal>Imaginary</literal> parts.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect3>
+
+
+<sect3 id="plugin-effectivebandwidth">
+<title>Effective Bandwidth</title>
+<para>
+Estimates the bandwidth of a detector from its amplitude spectrum: 2 S (K
+y(0)/σ)², where S is the sampling frequency, y(0) the first sample of the
+spectrum, and σ the scatter of the white noise.
+</para>
+<variablelist>
+<varlistentry>
+<term>Inputs</term>
+<listitem>
+<para>
+The frequencies, the spectrum, the lowest frequency of the white noise, the
+sampling frequency, and the factor K.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term>Outputs</term>
+<listitem>
+<para>
+<literal>White Noise Limit</literal>, <literal>White Noise Sigma</literal> and
+<literal>Effective Bandwidth</literal>.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect3>
+
+</sect2>
+
+
+<sect2 id="interpolationplugins">
+<title>Interpolation</title>
+<para>
+These plugins find the value of a curve, given by the vectors X and Y, at the
+positions in a third vector, X'. X must increase from each sample to the next.
+</para>
+<warning>
+<para>
+Every value in X' must lie between the first and last values of X. In &kst;
+3.3, a value outside that range makes &kst; <emphasis>crash</emphasis>, and
+you lose any changes you have not saved. If you are not sure, remove such
+values first.
+</para>
+</warning>
+<informaltable>
+<tgroup cols="2">
+<thead>
+<row>
+<entry>Plugin</entry>
+<entry>Method</entry>
+</row>
+</thead>
+<tbody>
+<row>
+<entry><anchor id="plugin-kstinterp_linear"/>Interpolation Linear Spline</entry>
+<entry>Straight lines between the points.</entry>
+</row>
+<row>
+<entry><anchor id="plugin-kstinterp_cspline"/>Interpolation Cubic Spline Spline</entry>
+<entry>A smooth curve through the points, with no curvature at the ends.</entry>
+</row>
+<row>
+<entry><anchor id="plugin-kstinterp_cspline_periodic"/>Interpolation Cubic Spline Periodic Spline</entry>
+<entry>The same for periodic data. The first and last Y must be equal.</entry>
+</row>
+<row>
+<entry><anchor id="plugin-kstinterp_akima"/>Interpolation Akima Spline</entry>
+<entry>A smooth curve that swings less near sudden changes than a cubic spline does.</entry>
+</row>
+<row>
+<entry><anchor id="plugin-kstinterp_akima_periodic"/>Interpolation Akima Periodic Spline</entry>
+<entry>The same for periodic data.</entry>
+</row>
+<row>
+<entry><anchor id="plugin-kstinterp_polynomial"/>Interpolation Polynomial Spline</entry>
+<entry>One polynomial through all of the points. Use it only for a few points: with many, it swings wildly between them.</entry>
+</row>
+</tbody>
+</tgroup>
+</informaltable>
+<para>
+The output is <literal>Y Interpolated</literal>.
+</para>
+</sect2>
+
+
+<sect2 id="otherplugins">
+<title>Other Plugins</title>
+
+<sect3 id="plugin-linefit">
+<title>Line Fit</title>
+<para>
+A simple fit of a straight line. It gives the intercept <literal>a</literal>,
+the slope <literal>b</literal>, the sum of the squares of the residuals
+<literal>chi^2</literal>, and the two ends of the line. The <link
+linkend="plugin-kstfit_linear_unweighted">linear fit</link> tells you more.
+</para>
+</sect3>
+
+
+<sect3 id="plugin-genericfilter">
+<title>Generic Filter</title>
+<para>
+Applies an analog filter that is given by its transfer function in s.
+</para>
+<variablelist>
+<varlistentry>
+<term>Inputs</term>
+<listitem>
+<para>
+The vector, the time between samples, and the coefficients of the numerator
+and the denominator, separated by commas and starting with the constant. For a
+low pass filter with a time constant of 4, 1/(1 + 4s), the numerator is
+<literal>1</literal> and the denominator is <literal>1,4</literal>.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term>Output</term>
+<listitem>
+<para>
+<literal>Filtered</literal>.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect3>
+
+
+<sect3 id="plugin-lockin">
+<title>Lock-In</title>
+<para>
+Finds the part of a signal that varies in step with a reference wave, as a
+lock-in amplifier does.
+</para>
+<variablelist>
+<varlistentry>
+<term>Inputs</term>
+<listitem>
+<para>
+The signal and the reference.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term>Outputs</term>
+<listitem>
+<para>
+<literal>Lock-In Result</literal> and <literal>Normalized Reference
+Vector</literal>, the reference as the plugin used it.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect3>
+
+
+<sect3 id="plugin-activitylevel">
+<title>Activity Level</title>
+<para>
+Measures how busy a signal is. After removing changes smaller than a
+threshold, it multiplies the standard deviation in a sliding window by the
+number of times the signal changes direction there.
+</para>
+<variablelist>
+<varlistentry>
+<term>Inputs</term>
+<listitem>
+<para>
+The vector, the time between samples and the width of the window, both in
+seconds, and the threshold.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term>Outputs</term>
+<listitem>
+<para>
+<literal>Activity</literal>, <literal>Nb Reversals</literal>, <literal>Sliding
+Standard Deviation</literal> and <literal>Denoised Input</literal>.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+</sect3>
+
+</sect2>
+
 </sect1>
 
 </chapter>

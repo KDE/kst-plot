@@ -1,35 +1,107 @@
 <appendix id="debuglog">
 <title>Troubleshooting</title>
 <para>
-Unfortunately, things can sometimes go wrong with &kst;.  This section lists some things that can be useful to unbreak things.
+This appendix describes what to do when something goes wrong.
 </para>
 
 <sect1>
-  <title>Clearing Defaults</title>
-
-  <para>
-    For convenience reasons, &kst; makes aggressive use of sticky defaults - that is to say, &kst; will generally remember what you did last time, and make that the new default behaviour.  Unfortunately, this can sometimes leave the program in an odd state where the assumptions it is making make no sense.  This most often happens with files and file defaults.
-  </para>
-
-  <para>
-    If you find that &kst; has broken for you (that is, something that used to work no longer does), bad defaults is a pretty plausible explanation (though we do keep trying to track these situations down and remove them).  You can completely restore &kst; to it's default, just-installed configuration by selecting <guimenuitem>Clear datasource settings</guimenuitem> and <guimenuitem>Clear settings and defaults</guimenuitem> from the <guimenu>Settings</guimenu> menu.  Unfortunately, this will erase all of your settings and defaults, but it may be necessary in some cases.  If the problem seems to have something to do with data files, try <guimenuitem>Clear datasource settings</guimenuitem> first because it is generally less destructive and more likely to help.
-  </para>
+<title>A File Is Not Read, or Is Read Wrongly</title>
+<itemizedlist>
+<listitem>
+<para>
+If the numbers in an ASCII file are wrong or missing, check how &kst; is
+reading it: click <guilabel>Configure...</guilabel> where you choose the file
+(see <link linkend="creatingascii">ASCII Files</link>).
+</para>
+</listitem>
+<listitem>
+<para>
+If &kst; does not recognize a type of file, choose
+<menuchoice><guimenu>Help</guimenu><guimenuitem>Debug
+Dialog</guimenuitem></menuchoice> and look at the <guilabel>Data
+Sources</guilabel> tab. If the type is not listed, your copy of &kst; was
+built without it.
+</para>
+</listitem>
+<listitem>
+<para>
+If a live plot does not follow its data, press <keycap>M</keycap> in the plot,
+in case it is zoomed. Then check that updates are not paused
+(<keycap>P</keycap>), and that the data range is set to <guilabel>Count from
+end</guilabel> or <guilabel>Read to end</guilabel> (see <link
+linkend="livedata">Watching Live Data</link>).
+</para>
+</listitem>
+<listitem>
+<para>
+If the status bar shows a warning or an error, click it to read the log.
+</para>
+</listitem>
+</itemizedlist>
 </sect1>
 
+
 <sect1>
-  <title>The Debug Dialog</title>
+<title>The Debug Dialog</title>
+<para>
+<menuchoice><guimenu>Help</guimenu><guimenuitem>Debug
+Dialog</guimenuitem></menuchoice> shows what &kst; has loaded, and what has
+gone wrong. The <guilabel>Data Sources</guilabel> tab lists the types of data
+your copy can read. The <guilabel>Log</guilabel> tab shows the data sources
+and plugins as they were loaded, along with warnings and errors, and the
+messages of event monitors and scripts.
+</para>
+<para>
+You do not have to keep the log open to notice problems. When &kst; logs a
+warning or an error, the status bar shows it for a while: warnings on an
+orange background, errors on a red one. When several come at once, the worst
+is shown with a count of the others. After a session loads, one summary of its
+warnings and errors is shown instead. The log icon next to the message is
+marked orange or red until you look at the log. Clicking the message or the
+icon opens the log.
+</para>
+</sect1>
 
-  <para>
-    The <guimenuitem>Debug Dialog</guimenuitem>, selected from the <guimenu>Help</guimenu> is useful to check your installation, and find out if &kst; thinks something has gone wrong.  The Data Sources tab lists all of the data sources that &kst; has successfully loaded.  If you are using a data file that depends on a data source plugin that is not listed, then there is probably something wrong with your build or installation.
-  </para>
 
-  <para>
-    The Log tab provides a log the loading of all data sources and data plugins, as well as logging some errors, such as out of memory errors.  This log tab can be a useful place to look if things are not working out well.
-  </para>
+<sect1>
+<title>Clearing Settings</title>
+<para>
+&kst; remembers most of what you do in its dialogs, and offers it again the
+next time. Occasionally a remembered setting causes trouble. If something that
+used to work no longer does, try these, in this order:
+</para>
+<orderedlist>
+<listitem>
+<para>
+<menuchoice><guimenu>Settings</guimenu><guimenuitem>Clear datasource
+settings</guimenuitem></menuchoice> forgets how to read each data file. It
+helps when the trouble has to do with a file.
+</para>
+</listitem>
+<listitem>
+<para>
+<menuchoice><guimenu>Settings</guimenu><guimenuitem>Clear settings and
+defaults</guimenuitem></menuchoice> forgets everything else, and makes &kst;
+behave as if it had just been installed.
+</para>
+</listitem>
+</orderedlist>
+<para>
+Neither changes your data or your session files.
+</para>
+</sect1>
 
-  <para>
-    You do not have to keep the log open to notice problems.  When &kst; logs a warning or an error, the status bar shows it for a while: warnings on an orange background, errors on a red one.  When several come at once, the worst is shown with a count of the others; after a session loads, one summary of its warnings and errors is shown instead.  The log icon next to the message is marked orange (warnings) or red (errors) until you look at the log.  Clicking the message or the icon opens the Log tab.
-  </para>
+
+<sect1>
+<title>Reporting a Problem</title>
+<para>
+If you think you have found a bug, please report it with
+<menuchoice><guimenu>Help</guimenu><guimenuitem>Bug Report
+Wizard</guimenuitem></menuchoice>, or at <ulink
+url="https://bugs.kde.org/">bugs.kde.org</ulink>. Say which version of &kst;
+you use, and what you did. A small data file or session that shows the problem
+helps very much.
+</para>
 </sect1>
 
 </appendix>

@@ -1,0 +1,506 @@
+<chapter id="exploringplots">
+<title>Exploring Plots</title>
+<para>
+This chapter describes how to move around in plots, how to read values from
+them, and how to arrange and label them.
+<menuchoice><guimenu>Help</guimenu><guimenuitem>Keyboard
+Shortcuts</guimenuitem></menuchoice> also lists the shortcuts.
+</para>
+
+<sect1 id="zooming">
+<title>Zooming and Scrolling</title>
+<para>
+A shortcut acts on the plot that is under the mouse. If that plot is <link
+linkend="tiedplots">tied</link> to others, it acts on all of them. The same
+actions are in <guimenuitem>Zoom</guimenuitem> in the context menu of the
+plot.
+</para>
+
+<sect2 id="zoom-mouse">
+<title>With the Mouse</title>
+<informaltable>
+<tgroup cols="2">
+<thead>
+<row>
+<entry>Action</entry>
+<entry>Result</entry>
+</row>
+</thead>
+<tbody>
+<row>
+<entry>Drag a box</entry>
+<entry>Zoom in on it.</entry>
+</row>
+<row>
+<entry>Drag with &Ctrl; held</entry>
+<entry>Zoom only in X.</entry>
+</row>
+<row>
+<entry>Drag with &Shift; held</entry>
+<entry>Zoom only in Y.</entry>
+</row>
+</tbody>
+</tgroup>
+</informaltable>
+<para>
+If you use one of these more than the others, choose it in the
+<guimenuitem>Mode</guimenuitem> menu, and then you need not hold a key:
+<inlinemediaobject><imageobject><imagedata fileref="Icon-kst-xymousezoom.png"
+format="PNG"/></imageobject></inlinemediaobject> <guimenuitem>X-Y
+Zoom/Scroll</guimenuitem> (<keycap>K</keycap>),
+<inlinemediaobject><imageobject><imagedata fileref="Icon-kst-xmousezoom.png"
+format="PNG"/></imageobject></inlinemediaobject> <guimenuitem>X-only
+Zoom</guimenuitem> (<keycombo
+action="simul">&Ctrl;<keycap>K</keycap></keycombo>) or <guimenuitem>Y-only
+Zoom</guimenuitem> (<keycombo
+action="simul">&Shift;<keycap>K</keycap></keycombo>).
+</para>
+</sect2>
+
+
+<sect2 id="zoom-keys">
+<title>With the Keyboard</title>
+<informaltable>
+<tgroup cols="2">
+<thead>
+<row>
+<entry>Key</entry>
+<entry>Result</entry>
+</row>
+</thead>
+<tbody>
+<row>
+<entry><keycap>M</keycap></entry>
+<entry>Show all of the data (zoom maximum).</entry>
+</row>
+<row>
+<entry><keycap>R</keycap></entry>
+<entry>Return to the previous zoom.</entry>
+</row>
+<row>
+<entry>Arrow keys</entry>
+<entry>Scroll.</entry>
+</row>
+<row>
+<entry><keycombo action="simul">&Ctrl;<keycap>Left</keycap></keycombo> and <keycombo action="simul">&Ctrl;<keycap>Right</keycap></keycombo></entry>
+<entry>Scroll by a whole screen.</entry>
+</row>
+<row>
+<entry><keycombo action="simul">&Shift;<keycap>Right</keycap></keycombo> and <keycombo action="simul">&Shift;<keycap>Left</keycap></keycombo></entry>
+<entry>Zoom out or in along X.</entry>
+</row>
+<row>
+<entry><keycombo action="simul">&Shift;<keycap>Up</keycap></keycombo> and <keycombo action="simul">&Shift;<keycap>Down</keycap></keycombo></entry>
+<entry>Zoom out or in along Y.</entry>
+</row>
+<row>
+<entry><keycap>+</keycap> and <keycap>-</keycap></entry>
+<entry>Zoom in or out along both axes.</entry>
+</row>
+<row>
+<entry><keycombo action="simul">&Ctrl;<keycap>M</keycap></keycombo> and <keycombo action="simul">&Shift;<keycap>M</keycap></keycombo></entry>
+<entry>Show all of the data along only X, or only Y.</entry>
+</row>
+<row>
+<entry><keycap>S</keycap></entry>
+<entry>Fit the axes to the data, ignoring spikes. <keycombo action="simul">&Shift;<keycap>S</keycap></keycombo> does this only for Y.</entry>
+</row>
+<row>
+<entry><keycombo action="simul">&Ctrl;<keycap>B</keycap></keycombo> and <keycombo action="simul">&Shift;<keycap>B</keycap></keycombo></entry>
+<entry>Show all of the data along X, or Y, with a small border.</entry>
+</row>
+<row>
+<entry><keycap>A</keycap></entry>
+<entry>Center Y on the mean of the data.</entry>
+</row>
+<row>
+<entry><keycombo action="simul">&Shift;<keycap>L</keycap></keycombo></entry>
+<entry>Fit Y to the data that are visible.</entry>
+</row>
+<row>
+<entry><keycap>G</keycap> and <keycap>L</keycap></entry>
+<entry>Switch X, or Y, between linear and logarithmic.</entry>
+</row>
+<row>
+<entry><keycap>N</keycap> and <keycombo action="simul">&Shift;<keycap>N</keycap></keycombo></entry>
+<entry>Give both axes the same scale, by changing X or by changing Y.</entry>
+</row>
+<row>
+<entry><keycap>T</keycap></entry>
+<entry>Zoom to match the tied plots. <keycombo action="simul">&Ctrl;<keycap>T</keycap></keycombo> does this only for X, and <keycombo action="simul">&Shift;<keycap>T</keycap></keycombo> only for Y.</entry>
+</row>
+<row>
+<entry><keycap>I</keycap></entry>
+<entry>Change the color range of an image.</entry>
+</row>
+<row>
+<entry><keycap>Z</keycap></entry>
+<entry>Maximize the plot, or put it back.</entry>
+</row>
+</tbody>
+</tgroup>
+</informaltable>
+</sect2>
+
+
+<sect2 id="zoommodes">
+<title>Automatic Zoom</title>
+<para>
+Some of these actions do more than change the view once: they set how the axis
+behaves from then on. After <keycap>M</keycap>, an axis is automatic, and
+grows as new data arrive. After <keycap>S</keycap>, it stays automatic but
+ignores spikes; after <keycap>A</keycap>, it keeps the same range and follows
+the mean. When you zoom with a box, the axis becomes fixed. If a live plot
+seems to have stopped following its data, press <keycap>M</keycap>.
+</para>
+<para>
+You can choose the behavior, or type exact limits, on the range page of the
+plot's dialog (<keycap>E</keycap>).
+</para>
+</sect2>
+
+</sect1>
+
+
+<sect1 id="tiedplots">
+<title>Tied Plots</title>
+<para>
+Tied plots zoom and scroll together. To tie plots, click the small circle at
+the top right corner of each. <keycap>O</keycap>, or
+<inlinemediaobject><imageobject><imagedata fileref="Icon-kst-tiedzoom.png"
+format="PNG"/></imageobject></inlinemediaobject> in the toolbar, ties or
+unties all of the plots in the tab. With
+<menuchoice><guimenu>Mode</guimenu><guimenuitem>Tie Across All
+Tabs</guimenuitem></menuchoice>, plots in other tabs follow too.
+</para>
+<para>
+Hold &Ctrl; while you drag if the plots share only their X axis, as with
+several signals against time.
+</para>
+</sect1>
+
+
+<sect1 id="readingvalues">
+<title>Reading Values</title>
+<para>
+The status bar shows the position of the mouse in the plot, and the value of
+an image under it.
+</para>
+<itemizedlist>
+<listitem>
+<para>
+Press <keycap>H</keycap>, or choose
+<menuchoice><guimenu>Mode</guimenu><guimenuitem>Highlight Data
+Points</guimenuitem></menuchoice>, to mark the data point nearest to the mouse
+and show its exact values.
+</para>
+</listitem>
+<listitem>
+<para>
+Press <keycap>C</keycap> to place a <emphasis>reference marker</emphasis>. The
+status bar then also shows the distance from the marker, which is useful for
+measuring a period or a step. <keycombo
+action="simul">&Shift;<keycap>C</keycap></keycombo> removes it.
+</para>
+</listitem>
+<listitem>
+<para>
+Press <keycombo action="simul">&Ctrl;<keycap>C</keycap></keycombo> to copy the
+coordinates, or <keycap>X</keycap> or <keycap>Y</keycap> to copy only one of
+them.
+</para>
+</listitem>
+</itemizedlist>
+<para>
+To see all of the numbers, choose
+<menuchoice><guimenu>View</guimenu><guimenuitem>Vectors</guimenuitem></menuchoice>,
+<menuchoice><guimenu>View</guimenu><guimenuitem>Matrices</guimenuitem></menuchoice>,
+<menuchoice><guimenu>View</guimenu><guimenuitem>Scalars</guimenuitem></menuchoice>
+or
+<menuchoice><guimenu>View</guimenu><guimenuitem>Strings</guimenuitem></menuchoice>.
+</para>
+</sect1>
+
+
+<sect1 id="layout">
+<title>Arranging Plots</title>
+<para>
+A tab holds any number of plots and other items. Tabs can be added with
+<menuchoice><guimenu>File</guimenu><guimenuitem>New
+Tab</guimenuitem></menuchoice>, and renamed by right-clicking them.
+</para>
+<para>
+To tidy up the plots, right-click one and open <guimenuitem>Cleanup
+Layout</guimenuitem>, or press <keycap>U</keycap> for an automatic layout, or
+<keycap>1</keycap>, <keycap>2</keycap> or <keycap>3</keycap> for that many
+columns.
+</para>
+<para>
+To move or resize items yourself, switch to layout mode with
+<menuchoice><guimenu>Mode</guimenu><guimenuitem>Layout
+Mode</guimenuitem></menuchoice> or <keycap>F2</keycap>. Now the mouse moves
+plots instead of zooming in them: drag an item to move it, or its handles to
+resize it. <guimenuitem>Raise</guimenuitem> and
+<guimenuitem>Lower</guimenuitem> in the context menu decide which of two
+overlapping items is in front. Press <keycap>F2</keycap> again when you are
+done.
+</para>
+
+<sect2 id="sharedaxes">
+<title>Shared Axes</title>
+<para>
+Plots with the same X or Y axis can be joined, so that the axis is drawn only
+once and there is more room for the data. &kst; puts them in a
+<emphasis>shared axis box</emphasis>:
+</para>
+<screenshot>
+<screeninfo>Four signals from a flight test, sharing their time axis</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-sharedaxis.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>Four signals from a flight test, sharing their time axis</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+Choose <menuchoice><guimenu>Create</guimenu><guimenuitem>Shared Axis
+Box</guimenuitem></menuchoice>, and drag a rectangle that touches the plots
+you want to join. They are highlighted as you reach them. Plots in the box are
+always zoomed together along the axis they share. To choose which axes are
+shared, right-click one of the plots and open <guimenuitem>Shared Axis Box
+Settings</guimenuitem>. To separate the plots again, choose <guimenuitem>Break
+Shared Axis Box</guimenuitem> there.
+</para>
+</sect2>
+
+</sect1>
+
+
+<sect1 id="plotsettings">
+<title>The Look of a Plot</title>
+<para>
+Press <keycap>E</keycap> in a plot, or choose <guimenuitem>Edit</guimenuitem>
+from its context menu, to change its contents, ranges, axes, labels, legend
+and colors. On the pages for the axes you can:
+</para>
+<itemizedlist>
+<listitem>
+<para>
+make an axis logarithmic, or reverse it.
+</para>
+</listitem>
+<listitem>
+<para>
+show dates and times (see <link linkend="timefields">Time</link>).
+</para>
+</listitem>
+<listitem>
+<para>
+set the ticks and the grid lines.
+</para>
+</listitem>
+<listitem>
+<para>
+choose how large numbers with small differences are shown, as a base and an
+offset.
+</para>
+</listitem>
+</itemizedlist>
+<para>
+Labels and legends are made automatically from the names and units of your
+data. Turn off <guilabel>Auto</guilabel> beside a label to write your own.
+</para>
+<para>
+To change the fonts and colors of everything at once, use
+<menuchoice><guimenu>Settings</guimenu><guimenuitem>Theme</guimenuitem></menuchoice>.
+</para>
+</sect1>
+
+
+<sect1 id="labels">
+<title>Labels and Drawings</title>
+<para>
+The
+<menuchoice><guimenu>Create</guimenu><guimenuitem>Annotation</guimenuitem></menuchoice>
+menu adds things to a plot or a tab. Choose one, then click or drag where you
+want it.
+</para>
+<informaltable>
+<tgroup cols="4">
+<thead>
+<row>
+<entry>Item</entry>
+<entry>Key</entry>
+<entry>Item</entry>
+<entry>Key</entry>
+</row>
+</thead>
+<tbody>
+<row>
+<entry>Label</entry>
+<entry><keycap>F3</keycap></entry>
+<entry>Line</entry>
+<entry><keycap>F7</keycap></entry>
+</row>
+<row>
+<entry>Box</entry>
+<entry><keycap>F4</keycap></entry>
+<entry>Arrow</entry>
+<entry><keycap>F8</keycap></entry>
+</row>
+<row>
+<entry>Circle</entry>
+<entry><keycap>F5</keycap></entry>
+<entry>Picture</entry>
+<entry><keycap>F9</keycap></entry>
+</row>
+<row>
+<entry>Ellipse</entry>
+<entry><keycap>F6</keycap></entry>
+<entry>SVG drawing</entry>
+<entry><keycap>F10</keycap></entry>
+</row>
+</tbody>
+</tgroup>
+</informaltable>
+<para>
+To change an item later, right-click it and choose
+<guimenuitem>Edit</guimenuitem>. If <guilabel>Lock Position To Data</guilabel>
+is selected, the item stays with the data when you zoom or scroll; otherwise
+it keeps its place in the plot.
+</para>
+
+<sect2 id="livelabels">
+<title>Live Values in Labels</title>
+<screenshot>
+<screeninfo>A label with two live values</screeninfo>
+<mediaobject>
+<imageobject>
+<imagedata fileref="Screenshot-kst-label.png" format="PNG"/>
+</imageobject>
+<textobject>
+<phrase>A label with two live values</phrase>
+</textobject>
+</mediaobject>
+</screenshot>
+<para>
+A label can show scalars, vector elements and strings, and is updated when
+they change. Put the name in square brackets; &kst; completes it as you type.
+</para>
+<informaltable>
+<tgroup cols="2">
+<thead>
+<row>
+<entry>Text</entry>
+<entry>What it shows</entry>
+</row>
+</thead>
+<tbody>
+<row>
+<entry><literal>[GYRO1:Mean (X4)]</literal></entry>
+<entry>The value of a scalar.</entry>
+</row>
+<row>
+<entry><literal>[GYRO1 (V2)[4]]</literal></entry>
+<entry>One element of a vector, counting from 0.</entry>
+</row>
+<row>
+<entry><literal>[=[GYRO1:Max (X3)]-[GYRO1:Min (X5)]]</literal></entry>
+<entry>The result of an equation: start with <literal>=</literal>.</entry>
+</row>
+<row>
+<entry><literal>[GYRO1:Mean (X4)]{%4.2f}</literal></entry>
+<entry>A value in a C <literal>printf</literal> format.</entry>
+</row>
+<row>
+<entry><literal>[Time:Max (X9)]{T%Y-%m-%d %T}</literal></entry>
+<entry>A time, in a C <literal>strftime</literal> format: start with <literal>T</literal>.</entry>
+</row>
+<row>
+<entry><literal>\[</literal></entry>
+<entry>An ordinary square bracket.</entry>
+</row>
+</tbody>
+</tgroup>
+</informaltable>
+</sect2>
+
+
+<sect2 id="labelsyntax">
+<title>Symbols and Formatting</title>
+<para>
+All of the text in plots, including titles and axis labels, can use a small
+part of the language of LaTeX. You do not need <literal>$</literal> signs. For
+example, <literal>A = \pi r^2</literal> gives the formula for the area of a
+circle.
+</para>
+<informaltable>
+<tgroup cols="2">
+<thead>
+<row>
+<entry>Text</entry>
+<entry>Result</entry>
+</row>
+</thead>
+<tbody>
+<row>
+<entry><literal>\alpha</literal>, <literal>\Omega</literal>, …</entry>
+<entry>Greek letters</entry>
+</row>
+<row>
+<entry><literal>x^2</literal>, <literal>x_i</literal></entry>
+<entry>Superscript and subscript. Use braces for more than one character: <literal>x^{10}</literal>.</entry>
+</row>
+<row>
+<entry><literal>\textbf{…}</literal>, <literal>\textit{…}</literal></entry>
+<entry>Bold and italic</entry>
+</row>
+<row>
+<entry><literal>\underline{…}</literal>, <literal>\overline{…}</literal></entry>
+<entry>A line below or above</entry>
+</row>
+<row>
+<entry><literal>\textcolor{red}{…}</literal></entry>
+<entry>Colored text</entry>
+</row>
+<row>
+<entry><literal>\pm</literal>, <literal>\cdot</literal>, <literal>\approx</literal>, <literal>\ne</literal>, <literal>\le</literal>, <literal>\ge</literal></entry>
+<entry>±, ·, ≈, ≠, ≤, ≥</entry>
+</row>
+<row>
+<entry><literal>\sum</literal>, <literal>\prod</literal>, <literal>\int</literal>, <literal>\sqrt</literal>, <literal>\partial</literal>, <literal>\inf</literal></entry>
+<entry>∑, ∏, ∫, √, ∂, ∞</entry>
+</row>
+<row>
+<entry><literal>\n</literal>, <literal>\t</literal></entry>
+<entry>New line, and tab</entry>
+</row>
+</tbody>
+</tgroup>
+</informaltable>
+</sect2>
+
+</sect1>
+
+</chapter>
+
+
+<!-- Keep this comment at the end of the file
+Local variables:
+mode: xml
+sgml-omittag:nil
+sgml-shorttag:nil
+sgml-namecase-general:nil
+sgml-general-insert-case:lower
+sgml-minimize-attributes:nil
+sgml-always-quote-attributes:t
+sgml-indent-step:0
+sgml-indent-data:true
+sgml-parent-document:("index.docbook" "book" "chapter")
+sgml-exposed-tags:nil
+sgml-local-catalogs:nil
+sgml-local-ecat-files:nil
+End:
+-->

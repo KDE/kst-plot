@@ -96,8 +96,8 @@ vectors and matrices; you can save them in a session like any other.
 <title>Fits, filters and other plugins</title>
 
 <para>
-Every plugin of the <guimenu>Plugins</guimenu> menu can be created from a
-script, with the inputs its dialog asks for. Their outputs are vectors and
+Every fit, filter and standard plugin of the <guimenu>Create</guimenu> menu
+can be created from a script, with the inputs its dialog asks for. Their outputs are vectors and
 scalars like any other, so a script can plot them or read their values.
 This fits a gaussian to two vectors and plots the fit and the residuals:
 </para>
@@ -126,7 +126,7 @@ with its inputs and outputs.
 
 <para>
 Scripts can export tabs, or a single plot, to PNG, JPEG, SVG, PDF and the
-other formats of <menuchoice><guimenu>File</guimenu><guimenuitem>Export</guimenuitem></menuchoice>,
+other formats of <menuchoice><guimenu>File</guimenu><guimenuitem>Export as Image(s)...</guimenuitem></menuchoice>,
 with or without a window, and either write a file or receive its contents.
 This builds a report without a display, for example from a
 <application>cron</application> job:
@@ -152,7 +152,7 @@ per tab, named after the tab.
 Scripts can add labels, legends, boxes, circles, ellipses, lines, arrows,
 pictures and SVG drawings, and group plots that share their axes, as
 <menuchoice><guimenu>Create</guimenu><guisubmenu>Annotation</guisubmenu></menuchoice>
-and <guilabel>Share Plots in Box</guilabel> do. Positions and sizes are
+and <menuchoice><guimenu>Create</guimenu><guimenuitem>Shared Axis Box</guimenuitem></menuchoice> do. Positions and sizes are
 fractions of the tab. One thing differs from the mouse: an item dropped
 with the mouse goes into the plot or item under it, but a script's item is
 inside another only when the script says so (its <literal>parent</literal>).

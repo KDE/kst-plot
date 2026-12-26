@@ -4,34 +4,80 @@
 <sect1 id="whatiskst">
 <title>What is &kst;?</title>
 <para>
-&kst; is a data plotting and viewing program.  Some of the features include:
-<itemizedlist>
-<listitem><para>Robust plotting of live "streaming" data.</para></listitem>
-<listitem><para>Powerful keyboard and mouse plot manipulation.</para></listitem>
-<listitem><para>Plugin support.</para></listitem>
-<listitem><para>Large selection of built-in plotting and data manipulation functions,
-such as histograms, equations, and power spectra.</para></listitem>
-<listitem><para>Color mapping and contour mapping capabilities for three-dimensional data.</para></listitem>
-<listitem><para>Built-in filtering and curve fitting capabilities.</para></listitem>
-<listitem><para>Convenient command-line interface.</para></listitem>
-<listitem><para>Powerful graphical user interface.</para></listitem>
-<listitem><para>Python bindings for scripting.</para></listitem>
-
-</itemizedlist>
+&kst; plots and analyzes data, and is especially good at large data sets and
+at data that are still arriving. It can:
 </para>
+<itemizedlist>
+<listitem>
+<para>
+plot millions of points quickly, and keep plotting while a file grows.
+</para>
+</listitem>
+<listitem>
+<para>
+show data straight from a running program, through its Python and Rust
+interfaces.
+</para>
+</listitem>
+<listitem>
+<para>
+read many formats: ASCII and CSV tables, dirfiles, netCDF, HDF5, MATLAB files,
+FITS and ordinary images, and others.
+</para>
+</listitem>
+<listitem>
+<para>
+zoom and scroll with a few keys or the mouse, in one plot or in many tied
+together.
+</para>
+</listitem>
+<listitem>
+<para>
+compute equations, histograms, power spectra, spectrograms, fits, filters and
+other statistics, and update them as the data change.
+</para>
+</listitem>
+<listitem>
+<para>
+draw two-dimensional data as color maps and contours.
+</para>
+</listitem>
+<listitem>
+<para>
+plot against time, with calendar dates on the axes, and select data by time.
+</para>
+</listitem>
+<listitem>
+<para>
+run from the command line, and save plots as images without opening a window.
+</para>
+</listitem>
+<listitem>
+<para>
+save a whole session, so that you can return to it or use it with other data.
+</para>
+</listitem>
+<listitem>
+<para>
+be controlled by scripts written in Python or Rust.
+</para>
+</listitem>
+</itemizedlist>
 </sect1>
+
 
 <sect1 id="gettingstarted">
 <title>Getting Started</title>
-
 <para>
-There are two main methods of quickly obtaining plots in &kst;.  The &kst; command-line
-interface provides quick access to the main &kst; features, while the graphical data wizard
-enables intuitive fine tuning of plot and data settings.
+There are three ways to start a plot in &kst;. The command line is the
+quickest; the Data Wizard leads you through every choice; and a <link
+linkend="scripting">script</link> can build whatever you need. This section
+shows the first two briefly. The <link linkend="tutorial">tutorial</link>
+covers them step by step.
 </para>
 <para>
-We first need a data file.  Copy and paste this simple 40-line set of data into a text file,
-and save it as <filename>simpledata.dat</filename>:
+To try it, you need a data file. Copy these lines into a text file, and save
+it as <filename>simpledata.dat</filename>:
 </para>
 <screen>
 -20 100
@@ -76,54 +122,45 @@ and save it as <filename>simpledata.dat</filename>:
 19 90.25
 20 100
 </screen>
-
 <para>
-<filename>simpledata.dat</filename> is an example of an ASCII data file, one of the many file types
-&kst; is capable of reading. For further details on file types, see the chapter on
-<link linkend="datasources">datasources</link>.  To produce a simple plot using
- the first column (or <quote>field</quote>)
-of this file an x vector, and the second column as a y vector, enter the following:
+This is an ASCII data file, one of the many kinds &kst; can read (see <link
+linkend="datasources">Data Sources</link>). To plot it, using the first column
+as X and the second as Y, type this in the folder that holds the file:
 </para>
+<screen><userinput><command>kst simpledata.dat -x 1 -y 2</command></userinput></screen>
 <para>
-<userinput><command>kst2 simpledata.dat  -x 1 -y 2</command></userinput>
-</para>
-<para>
-&kst; should start with the plot displayed:
+&kst; starts, and shows the plot:
 </para>
 <screenshot>
-<screeninfo>Simpledata plot</screeninfo>
+<screeninfo>The plot of simpledata.dat</screeninfo>
 <mediaobject>
 <imageobject>
-<imagedata fileref="Screenshot-kst-simpledata.png" format="PNG" />
+<imagedata fileref="Screenshot-kst-simpledata.png" format="PNG"/>
 </imageobject>
 <textobject>
-<phrase>Simpledata plot</phrase>
+<phrase>The plot of simpledata.dat</phrase>
 </textobject>
 </mediaobject>
 </screenshot>
-
 <para>
-Numerous other command-line options are available&mdash;using the command-line only, plots of data
-can be printed directly to files, and simple data manipulation such as creation of
-power spectra can be performed as well.
+Other options choose which part of a file to read, arrange several plots, plot
+spectra and histograms, or save the result as an image. See <link
+linkend="commandline">Creating Plots from the Command Line</link>.
 </para>
-
-
 <para>
-If &kst; is started without any command-line options, an unfilled kst window is shown.  From there, a common
-first step is to create plots from the Data Wizard (click the <guimenuitem>Data Wizard...</guimenuitem> toolbar button
-or press 'w').
-The data wizard walks through the specification of a data file, selection of fields, and selection of plot options.
+If you start &kst; without any options, its window is empty. A good first step
+is then the Data Wizard: press <keycap>W</keycap> or choose
+<menuchoice><guimenu>Tools</guimenu><guimenuitem>Data
+Wizard</guimenuitem></menuchoice>. It asks for a data file, the fields to
+plot, and how to arrange the plots.
 </para>
-
 <para>
-Any plot displayed in &kst; can be manipulated.  For example, dragging a rectangle anywhere within a plot
-will zoom in to that section of the plot.  Holding &Ctrl; or &Shift; while
-dragging will zoom in on the x or y axis only, respectively, and tapping the arrow keys scrolls a plot.
+Every plot can be explored with the mouse and keyboard. Drag a rectangle in a
+plot to zoom in on it; hold &Ctrl; while dragging to zoom only in X, or
+&Shift; to zoom only in Y. The arrow keys scroll, and <keycap>M</keycap> shows
+all of the data again. <link linkend="exploringplots">Exploring Plots</link>
+lists the rest.
 </para>
-
-
-
 </sect1>
 
 </chapter>
