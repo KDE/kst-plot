@@ -51,7 +51,6 @@ set(Kst6App_UI_FILES
     dimensionstab.ui
     editmultiplewidget.ui
     equationtab.ui
-    eventmonitortab.ui
     exportgraphicsdialog.ui
     exportvectorsdialog.ui
     filltab.ui
@@ -142,7 +141,6 @@ target_sources(Kst6App PRIVATE
     editmultiplewidget.h
     ellipseitem.h
     equationdialog.h
-    eventmonitordialog.h
     expressioncheck.h
     exportgraphicsdialog.h
     exportvectorsdialog.h
@@ -280,7 +278,6 @@ target_sources(Kst6App PRIVATE
     editmultiplewidget.cpp
     ellipseitem.cpp
     equationdialog.cpp
-    eventmonitordialog.cpp
     expressioncheck.cpp
     exportgraphicsdialog.cpp
     exportvectorsdialog.cpp

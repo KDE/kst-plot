@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 //
-// The Equation and Event Monitor dialogs refuse an expression that cannot work, and say under the
+// The Equation dialog refuses an expression that cannot work, and say under the
 // field what is wrong, instead of accepting it and logging an error nobody sees
 // (devel-docs/messages_plan.md, §2).
 
@@ -19,8 +19,6 @@
 #include "document.h"
 #include "equation.h"
 #include "equationdialog.h"
-#include "eventmonitordialog.h"
-#include "eventmonitorentry.h"
 #include "expressioncheck.h"
 #include "generatedvector.h"
 #include "mainwindow.h"
@@ -152,7 +150,7 @@ private Q_SLOTS:
   }
 
   // Sessions saved by older versions can have a function that does not exist: the value is NaN, not
-  // 0, the log says why, and an event monitor does not trigger.
+  // 0, and the log says why.
   void unknownFunctionsOutsideDialogs() {
     const int logBefore = Debug::self()->logLength();
     for (const QString &text : {QString("foo(x)"), QString("sinn(x)+1"), QString("sin()"), QString("nosuch")}) {
@@ -169,41 +167,6 @@ private Q_SLOTS:
       store()->removeObject(eq);
     }
     QCOMPARE(Debug::self()->logLength(), logBefore + 4);
-
-    Kst::EventMonitorEntryPtr em = store()->createObject<Kst::EventMonitorEntry>();
-    em->writeLock();
-    em->setEvent("sinn(1)+1");
-    em->reparse();
-    em->registerChange();
-    em->internalUpdate();
-    em->unlock();
-    QVERIFY(!em->problem().isEmpty());
-    QCOMPARE(em->matchCount(), 0);
-    QCOMPARE(Debug::self()->logLength(), logBefore + 5);
-    store()->removeObject(em);
-  }
-
-  void eventMonitorDialog() {
-    EventMonitorDialog *dialog = new EventMonitorDialog(ObjectPtr(), window());
-    dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->show();
-    QVERIFY(QTest::qWaitForWindowExposed(dialog));
-    Fields f = fields(dialog);
-    QVERIFY(f.edit && f.message && f.ok);
-
-    QVERIFY(!f.ok->isEnabled());
-
-    type(f.edit, "[NoSuch]>1");
-    QVERIFY(!f.ok->isEnabled());
-    QTRY_VERIFY(!f.message->text().isEmpty());
-    QCOMPARE(f.message->text(), QString("Unknown object [NoSuch]."));
-
-    type(f.edit, QString("[%1]>1").arg(_v->Name()));
-    QVERIFY(f.ok->isEnabled());
-    QVERIFY(f.message->text().isEmpty());
-    dialog->close();
-    // WA_DeleteOnClose posts the deletion: run it, so the dialog is not leaked at exit.
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
   }
 };
 

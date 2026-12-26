@@ -1539,44 +1539,6 @@ full range returns.
 </para>
 </sect2>
 
-
-<sect2 id="eventmonitors">
-<title>Event Monitors</title>
-<para>
-An event monitor watches for a condition while data arrive, and writes a
-message in &kst;'s log for the samples that meet it. Choose
-<menuchoice><guimenu>Create</guimenu><guimenuitem>Event
-Monitor</guimenuitem></menuchoice>:
-</para>
-<screenshot>
-<screeninfo>An event monitor</screeninfo>
-<mediaobject>
-<imageobject>
-<imagedata fileref="Screenshot-kst-eventmonitor.png" format="PNG"/>
-</imageobject>
-<textobject>
-<phrase>An event monitor</phrase>
-</textobject>
-</mediaobject>
-</screenshot>
-<para>
-Type the condition as an equation. An event happens wherever it is not zero;
-here, wherever <literal>Column 2</literal> is greater than -0.3. Describe it
-under <guilabel>Description</guilabel>, select <guilabel>Log as</guilabel>,
-and choose how serious it is. Warnings and errors also appear in the status
-bar for a while. To see the log, choose
-<menuchoice><guimenu>Help</guimenu><guimenuitem>Debug
-Dialog</guimenuitem></menuchoice>.
-</para>
-<note>
-<para>
-Only logging works at present. The dialog also has settings for e-mail, ELOG
-and KstScript, but they do nothing. To be told about an event in some other
-way, use a <link linkend="scripting-live">script</link>.
-</para>
-</note>
-</sect2>
-
 </sect1>
 
 </chapter>

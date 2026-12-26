@@ -903,14 +903,11 @@ class TestLive(unittest.TestCase):
         with self.assertRaises(errors.InvalidParams):
             self.k.notify("hello", level="alarm")
 
-    def test_event_monitor_and_sustained(self):
+    def test_sustained(self):
         k = self.k
         ds = k.data_source(file=self.data)
         x = k.data_vector(data_source=ds, field="Column 1")
-        monitor = k.event_monitor(expression=f"[{x.handle}] > 18", log=False)
         k.wait_for_data()
-        self.assertEqual(monitor.matches, 2)
-        self.assertEqual(monitor.last_match, 19)
 
         over = pykst.conditions.sustained(lambda v: v > 22, x, samples=3)
         self.assertEqual(over.update(), [])
@@ -924,7 +921,13 @@ class TestLive(unittest.TestCase):
         self.assertEqual(len(episodes), 1)
         self.assertEqual(episodes[0].duration, 2.0)
         self.assertEqual(over.update(), [])
-        self.assertEqual(monitor.matches, 8)
+
+    def test_event_monitor_does_nothing(self):
+        # kst no longer has event monitors, but scripts that make one still run.
+        monitor = self.k.event_monitor(expression="1 > 0", log=False)
+        self.k.wait_for_data()
+        self.assertEqual(monitor.expression, "1 > 0")
+        self.assertEqual(monitor.matches, 0)
 
 
 @unittest.skipUnless(KST, "no kst binary (set KST_BINARY)")

@@ -16,12 +16,18 @@ Changes since 3.3.0 that users must know about, for the release page and the web
   `Offset`, instead of `Mean`, `Half-width` (which was the full width) and `Scale`.
 - **Equations with an unknown function or name, or the wrong number of arguments**: a script that
   makes one now gets an error. Before, the unknown part was silently 0. Sessions with such an
-  equation still open; its value is NaN, and the log says what is wrong. An event monitor with
-  such an expression finds no matches.
+  equation still open; its value is NaN, and the log says what is wrong.
 - **Sinusoid fits with harmonics**: the parameters of the harmonics now have names of their own.
 - **Auto and cross correlation, convolve and deconvolve** treated the highest frequency wrongly, so
   all their results were slightly off. Convolve and deconvolve also dropped or repeated the last
   sample of responses of some lengths.
+
+## Removed
+
+- **Event monitors** (*Create > Event Monitor*). They missed new data in vectors that "count from
+  end", and their e-mail, ELOG and KstScript settings never did anything in Kst 2 or 3. Use a script
+  instead: see "Watching live data" in the handbook. Sessions that contain an event monitor still
+  open, and scripts that make one still run, but it does nothing; the log says so.
 
 ## Fixes
 

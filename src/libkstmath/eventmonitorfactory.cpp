@@ -32,8 +32,8 @@ EventMonitorFactory::~EventMonitorFactory() {
 DataObjectPtr EventMonitorFactory::generateObject(ObjectStore *store, QXmlStreamReader& xml) {
   Q_ASSERT(store);
 
-  QString equation, description, emailRecipients, script, descriptiveName;
-  bool logDebug=false, logEmail=false, logELOG=false;
+  QString equation, description, descriptiveName;
+  bool logDebug=false;
   int logLevel=1;
 
   while (!xml.atEnd()) {
@@ -43,13 +43,9 @@ DataObjectPtr EventMonitorFactory::generateObject(ObjectStore *store, QXmlStream
         QXmlStreamAttributes attrs = xml.attributes();
         equation = attrs.value("equation").toString();
         description = attrs.value("description").toString();
-        emailRecipients = attrs.value("emailrecipients").toString();
-        script = attrs.value("script").toString();
         logLevel = attrs.value("loglevel").toString().toInt();
 
         logDebug = attrs.value("logdebug").toString() == "true" ? true : false;
-        logEmail = attrs.value("logemail").toString() == "true" ? true : false;
-        logELOG = attrs.value("logelog").toString() == "true" ? true : false;
         if (attrs.value("descriptiveNameIsManual").toString() == "true") {
           descriptiveName = attrs.value("descriptiveName").toString();
         }
@@ -75,17 +71,13 @@ DataObjectPtr EventMonitorFactory::generateObject(ObjectStore *store, QXmlStream
   EventMonitorEntryPtr eventMonitor = store->createObject<EventMonitorEntry>();
   Q_ASSERT(eventMonitor);
 
-  eventMonitor->setScriptCode(script);
   eventMonitor->setEvent(equation);
   eventMonitor->setDescription(description);
   eventMonitor->setLevel((Debug::LogLevel)logLevel);
   eventMonitor->setLogDebug(logDebug);
-  eventMonitor->setLogEMail(logEmail);
-  eventMonitor->setLogELOG(logELOG);
-  eventMonitor->setEMailRecipients(emailRecipients);
   eventMonitor->setDescriptiveName(descriptiveName);
 
-  eventMonitor->reparse();
+  eventMonitor->warnRemoved();
 
   eventMonitor->writeLock();
   eventMonitor->registerChange();

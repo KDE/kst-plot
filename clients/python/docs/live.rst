@@ -142,10 +142,6 @@ than 2 s":
        for episode in over.update():
            k.notify(f"i_rw above 15 A for {episode.duration:.1f} s", level="error")
 
-kst can also watch a condition by itself, sample by sample, with an
-:class:`~pykst.EventMonitor` (``k.event_monitor(expression="[V3] > 15")``):
-its ``matches`` count grows with each matching sample, and it can log them.
-
 Temporary objects
 -----------------
 

@@ -52,7 +52,7 @@ kst_add_test(testeditdialogs
   LABELS integration
   TIMEOUT 60)
 
-# The Equation and Event Monitor dialogs refuse bad expressions and say what is wrong
+# The Equation dialog refuses bad expressions and says what is wrong
 # (devel-docs/messages_plan.md)
 kst_add_test(testexpressiondialogs
   SOURCES testexpressiondialogs.cpp

@@ -1264,10 +1264,6 @@ void MainWindow::createSpectogram() {
   DialogLauncher::self()->showCSDDialog();
 }
 
-void MainWindow::createEventMonitor() {
-  DialogLauncher::self()->showEventMonitorDialog();
-}
-
 void MainWindow::createActions() {
   // ***************************** File actions ******************************** //
   _openAct = new QAction(tr("&Open..."), this);
@@ -1478,9 +1474,6 @@ void MainWindow::createActions() {
 
   _newSpectrogramAct = new QAction(tr("Spectr&ogram"), this);
   connect(_newSpectrogramAct, SIGNAL(triggered()), this, SLOT(createSpectogram()));
-
-  _newEventMonitorAct = new QAction(tr("Eve&nt Monitor"), this);
-  connect(_newEventMonitorAct, SIGNAL(triggered()), this, SLOT(createEventMonitor()));
 
   // Advanced layout
   _createLabelAct = new QAction(tr("&Label"), this);
@@ -1812,7 +1805,6 @@ void MainWindow::createMenus() {
   _createMenu->addAction(_newHistogramAct);
   _createMenu->addAction(_newPSDAct);
   _createMenu->addAction(_newSpectrogramAct);
-  _createMenu->addAction(_newEventMonitorAct);
   _createMenu->addSeparator();
 
   // Now, create the dynamic plugin menus

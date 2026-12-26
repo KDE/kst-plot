@@ -12,82 +12,36 @@
  *                                                                         *
  ***************************************************************************/
 
-#include <config.h>
-
 #include "eventmonitorentry.h"
-
-// include files for Qt
-#include <qthread.h>
-#include <QEvent>
-#include <QApplication>
-
-// application specific includes
-#include "enodes.h"
-#include "dialoglauncher.h"
-#include "datacollection.h"
 
 #include <QXmlStreamWriter>
 
-#include "debug.h"
-
-#include <assert.h>
-#ifndef Q_OS_WIN32
-#include <unistd.h>
-#endif
-
-extern int yyparse(Kst::ObjectStore *store);
-extern void *ParsedEquation;
-extern struct yy_buffer_state *yy_scan_bytes(const char*, int);
-extern void yy_delete_buffer(struct yy_buffer_state *);
-typedef struct yy_buffer_state *YY_BUFFER_STATE;
+#include "objectstore.h"
 
 namespace Kst {
 
 const QString EventMonitorEntry::staticTypeString = "Event Monitor";
 const QString EventMonitorEntry::staticTypeTag = "eventmonitor";
 
-namespace {
-  const int EventMonitorEventType = int(QEvent::User) + 2931;
-  class EventMonitorEvent : public QEvent {
-    public:
-      EventMonitorEvent(const QString& msg) : QEvent(QEvent::Type(EventMonitorEventType)), logMessage(msg) {}
-      QString logMessage;
-  };
-}
-
-//extern "C" int yyparse();
-//extern "C" void *ParsedEquation;
-//extern "C" struct yy_buffer_state *yy_scan_string(const char*);
-
-const QString EventMonitorEntry::OUTXVECTOR('X');
-const QString EventMonitorEntry::OUTYVECTOR('Y');
-
 EventMonitorEntry::EventMonitorEntry(ObjectStore *store) : DataObject(store) {
-  _level = Debug::Warning;
-  _logDebug = true;
-  _logEMail = false;
-  _logELOG = false;
-
-  const int NS = 1;
-
-  _numDone = 0;
-  _isValid = false;
-  _pExpression = 0L;
-
   _typeString = staticTypeString;
   _type = "Event";
   _initializeShortName();
 
-  VectorPtr xv = store->createObject<Vector>();
-  xv->resize(NS);
-  xv->setProvider(this);
-  _xVector = _outputVectors.insert(OUTXVECTOR, xv);
-
-  VectorPtr yv = store->createObject<Vector>();
-  yv->resize(NS);
-  yv->setProvider(this);
-  _yVector = _outputVectors.insert(OUTYVECTOR, yv);
+  // The outputs hold one sample that says "no match".
+  for (const char *name : {"X", "Y"}) {
+    VectorPtr v = store->createObject<Vector>();
+    v->resize(1);
+    v->raw_V_ptr()[0] = 0.0;
+    v->setProvider(this);
+    _outputVectors.insert(name, v);
+  }
 }
+
+
+EventMonitorEntry::~EventMonitorEntry() {
+}
+
 
 void EventMonitorEntry::_initializeShortName() {
   _shortName = 'A'+QString::number(_eventmonitornum);
@@ -96,351 +50,49 @@ void EventMonitorEntry::_initializeShortName() {
   _eventmonitornum++;
 }
 
-bool EventMonitorEntry::reparse() {
-  _isValid = false;
-  if (!_event.isEmpty()) {
-    // An expression that does not parse is parsed again at each update: log it once.
-    const QString before = _problem;
-    _problem.clear();
-    if (!Equations::check(store(), _event, &_problem) && _problem != before) {
-      Debug::self()->log(tr("Event monitor [%1] cannot be evaluated: %2").arg(_event, _problem), Debug::Error);
-    }
-    Equations::mutex().lock();
-    const QByteArray bytes = _event.toLatin1();
-    YY_BUFFER_STATE buffer = yy_scan_bytes(bytes.constData(), bytes.length());
-    int rc = yyparse(store());
-    yy_delete_buffer(buffer);
-    if (rc == 0) {
-      _pExpression = static_cast<Equations::Node*>(ParsedEquation);
-      Equations::Context ctx;
-      Equations::FoldVisitor vis(&ctx, &_pExpression);
-      StringMap stm;
-      _pExpression->collectObjects(_vectorsUsed, _inputScalars, stm);
-
-      for (ScalarMap::ConstIterator i = _inputScalars.constBegin(); i != _inputScalars.constEnd(); ++i) {
-        if ((*i)->myLockStatus() == KstRWLock::UNLOCKED) {
-          (*i)->readLock();
-        }
-      }
-      Equations::mutex().unlock();
-      _isValid = true;
-    } else {
-      delete (Equations::Node*)ParsedEquation;
-      Equations::mutex().unlock();
-    }
-    ParsedEquation = 0L;
-  }
-  return _isValid;
-}
-
 
 void EventMonitorEntry::save(QXmlStreamWriter &xml) {
   xml.writeStartElement(staticTypeTag);
   xml.writeAttribute("equation", _event);
   xml.writeAttribute("description", _description);
   xml.writeAttribute("logdebug", QVariant(_logDebug).toString());
-  xml.writeAttribute("loglevel", QVariant(_level).toString());
-  xml.writeAttribute("logemail", QVariant(_logEMail).toString());
-  xml.writeAttribute("logelog", QVariant(_logELOG).toString());
-  xml.writeAttribute("emailrecipients", _eMailRecipients);
-  xml.writeAttribute("script", _script);
+  xml.writeAttribute("loglevel", QString::number(int(_level)));
   saveNameInfo(xml, VECTORNUM|SCALARNUM|EVENTMONITORNUM);
   xml.writeEndElement();
 }
 
 
-EventMonitorEntry::~EventMonitorEntry() {
-  logImmediately(false);
-
-  delete _pExpression;
-  _pExpression = 0L;
-}
-
-
-void EventMonitorEntry::internalUpdate() {
-  writeLockInputsAndOutputs();
-
-  if (!_pExpression) {
-    reparse();
+void EventMonitorEntry::warnRemoved() {
+  if (!_warned) {
+    _warned = true;
+    Debug::self()->log(tr("Event monitor %1 (%2) does nothing: Kst no longer has event monitors. Use a script instead.")
+                         .arg(Name(), _event), Debug::Warning);
   }
-
-  VectorPtr xv = *_xVector;
-  VectorPtr yv = *_yVector;
-  int ns = 1;
-
-  for (VectorMap::ConstIterator i = _vectorsUsed.constBegin(); i != _vectorsUsed.constEnd(); ++i) {
-    ns = qMax(ns, i.value()->length());
-  }
-
-  double *rawValuesX = 0L;
-  double *rawValuesY = 0L;
-  if (xv && yv) {
-    if (xv->resize(ns)) {
-      rawValuesX = xv->raw_V_ptr();
-    }
-
-    if (yv->resize(ns)) {
-      rawValuesY = yv->raw_V_ptr();
-    }
-  }
-
-  Equations::Context ctx;
-  ctx.sampleCount = ns;
-  ctx.x = 0.0;
-
-  if (needToEvaluate()) {
-    if (_pExpression) {
-      for (ctx.i = _numDone; ctx.i < ns; ++ctx.i) {
-        const double value = _pExpression->value(&ctx);
-        if (_problem.isEmpty() && value != 0.0) { // The expression evaluates to true
-          log(ctx.i);
-          if (rawValuesX && rawValuesY) {
-            rawValuesX[ctx.i] = ctx.i;
-            rawValuesY[ctx.i] = 1.0;
-          }
-        } else {
-          if (rawValuesX && rawValuesY) {
-            rawValuesX[ctx.i] = ctx.i;
-            rawValuesY[ctx.i] = 0.0;
-          }
-        }
-      }
-      _numDone = ns;
-      logImmediately();
-    }
-  } else {
-    _numDone = ns;
-  }
-
-  unlockInputsAndOutputs();
-
-  return;
-}
-
-
-void EventMonitorEntry::setEvent(const QString& strEvent) {
-  if (_event != strEvent) {
-    _event = strEvent;
-    _problem.clear();
-    _vectorsUsed.clear();
-    _inputScalars.clear();
-
-    _numDone = 0;
-    _isValid = false;
-
-    delete _pExpression;
-    _pExpression = 0L;
-  }
-}
-
-
-qint64 EventMonitorEntry::minInputSerial() const {
-  qint64 serial = DataObject::minInputSerial();
-  for (VectorMap::ConstIterator i = _vectorsUsed.constBegin(); i != _vectorsUsed.constEnd(); ++i) {
-    serial = qMin(serial, i.value()->serial());
-  }
-  return serial;
-}
-
-
-qint64 EventMonitorEntry::maxInputSerialOfLastChange() const {
-  qint64 serial = DataObject::maxInputSerialOfLastChange();
-  for (VectorMap::ConstIterator i = _vectorsUsed.constBegin(); i != _vectorsUsed.constEnd(); ++i) {
-    serial = qMax(serial, i.value()->serialOfLastChange());
-  }
-  return serial;
-}
-
-
-bool EventMonitorEntry::needToEvaluate() {
-  // Always: its output vectors and match count are read (by plots, by
-  // scripts) whether or not it logs.  doLog() checks what to log.
-  return true;
-}
-
-
-void EventMonitorEntry::logImmediately(bool sendEvent) {
-  const int arraySize = _indexArray.size();
-
-  if (arraySize > 0) {
-    QString logMessage;
-    QString rangeString;
-    bool makeRange = false;
-    int idx = 0;
-    int idxOld = 0;
-
-    for (int i = 0; i < arraySize; ++i) {
-      idx = _indexArray.at(i);
-      if (i == 0) {
-        rangeString.setNum(idx);
-      } else if (!makeRange && idx == idxOld + 1) {
-        makeRange = true;
-      } else if (makeRange && idx != idxOld + 1) {
-        rangeString = rangeString + QString(" - %1, %2").arg(idxOld).arg(idx);
-        makeRange = false;
-      } else if (idx != idxOld + 1) {
-        rangeString = rangeString + QString(", %1").arg(idx);
-      }
-      idxOld = idx;
-    }
-
-    if (makeRange) {
-        rangeString = rangeString + QString(", %1").arg(idx);
-    }
-
-    if (_description.isEmpty()) {
-      logMessage = "Event Monitor: " + _event + ": " + rangeString;
-    } else {
-      logMessage = "Event Monitor: " + _description + ": " + rangeString;
-    }
-
-    _indexArray.clear();
-
-    if (sendEvent) { // update thread
-      QApplication::postEvent(this, new EventMonitorEvent(logMessage));
-    } else { // GUI thread
-      doLog(logMessage);
-    }
-  }
-}
-
-
-bool EventMonitorEntry::event(QEvent *e) {
-    if (e->type() == EventMonitorEventType) {
-      readLock();
-      doLog(static_cast<EventMonitorEvent*>(e)->logMessage);
-      unlock();
-      return true;
-    }
-    return false;
-}
-
-
-void EventMonitorEntry::doLog(const QString& logMessage) const {
-  if (_logDebug) {
-    Debug::self()->log(logMessage, _level);
-  }
-
-  //if (_logEMail && !_eMailRecipients.isEmpty()) {
-  //  EMailThread* thread = new EMailThread(_eMailRecipients, "Kst Event Monitoring Notification", logMessage);
-  //  thread->send();
-  //}
-
-//FIXME ELOG need to be implemented.
-//   if (_logELOG) {
-//     KstApp::inst()->EventELOGSubmitEntry(logMessage);
-//   }
-
-//FIXME PORT!
-//   if (!_script.isEmpty()) {
-//     DCOPRef ref(QString("kst-%1").arg(getpid()).toLatin1(), "KstScript");
-//     ref.send("evaluate", _script);
-//   }
-}
-
-
-void EventMonitorEntry::log(int idx) {
-  ++_matchCount;
-  _lastMatch = idx;
-  _indexArray.append(idx);
-  if (_indexArray.size() > 1000) {
-    logImmediately();
-  }
-}
-
-
-QString EventMonitorEntry::propertyString() const {
-  return _event;
-}
-
-
-void EventMonitorEntry::showNewDialog() {
-  DialogLauncher::self()->showEventMonitorDialog();
 }
 
 
 void EventMonitorEntry::showEditDialog() {
-  DialogLauncher::self()->showEventMonitorDialog();
+  // There is no dialog: say why.
+  _warned = false;
+  warnRemoved();
 }
 
 
-const QString& EventMonitorEntry::scriptCode() const {
-  return _script;
-}
-
-
-void EventMonitorEntry::setScriptCode(const QString& script) {
-  if (_script != script) {
-    _script = script;
-  }
-}
-
-
-void EventMonitorEntry::setDescription(const QString& str) {
-  if (_description != str) {
-    _description = str;
-  }
-}
-
-
-void EventMonitorEntry::setLevel(Debug::LogLevel level) {
-  if (_level != level) {
-    _level = level;
-  }
-}
-
-
-void EventMonitorEntry::setExpression(Equations::Node* pExpression) {
-  if (_pExpression != pExpression) {
-    _pExpression = pExpression;
-  }
-}
-
-
-void EventMonitorEntry::setLogDebug(bool logDebug) {
-  if (_logDebug != logDebug) {
-    _logDebug = logDebug;
-  }
-}
-
-
-void EventMonitorEntry::setLogEMail(bool logEMail) {
-  if (logEMail != _logEMail) {
-    _logEMail = logEMail;
-  }
-}
-
-
-void EventMonitorEntry::setLogELOG(bool logELOG) {
-  if (logELOG != _logELOG) {
-    _logELOG = logELOG;
-  }
-}
-
-
-void EventMonitorEntry::setEMailRecipients(const QString& str) {
-  if (str != _eMailRecipients) {
-    _eMailRecipients = str;
-  }
+QString EventMonitorEntry::propertyString() const {
+  return tr("Event monitor (does nothing): %1").arg(_event);
 }
 
 
 DataObjectPtr EventMonitorEntry::makeDuplicate() const {
   EventMonitorEntryPtr eventMonitor = store()->createObject<EventMonitorEntry>();
 
-  eventMonitor->setScriptCode(_script);
   eventMonitor->setEvent(_event);
   eventMonitor->setDescription(_description);
   eventMonitor->setLevel(_level);
   eventMonitor->setLogDebug(_logDebug);
-  eventMonitor->setLogEMail(_logEMail);
-  eventMonitor->setLogELOG(_logELOG);
-  eventMonitor->setEMailRecipients(_eMailRecipients);
-
   if (descriptiveNameIsManual()) {
     eventMonitor->setDescriptiveName(descriptiveName());
   }
-  eventMonitor->reparse();
 
   eventMonitor->writeLock();
   eventMonitor->registerChange();
@@ -450,30 +102,10 @@ DataObjectPtr EventMonitorEntry::makeDuplicate() const {
 }
 
 
-bool EventMonitorEntry::uses(ObjectPtr p) const {
-  // check VectorsUsed in addition to _input*'s
-  if (VectorPtr vect = kst_cast<Vector>(p)) {
-    for (VectorMap::ConstIterator j = _vectorsUsed.begin(); j != _vectorsUsed.end(); ++j) {
-      if (j.value() == vect) {
-        return true;
-      }
-    }
-  } else if (DataObjectPtr obj = kst_cast<DataObject>(p) ) {
-    // check all connections from this expression to p
-    for (VectorMap::ConstIterator j = obj->outputVectors().constBegin(); j != obj->outputVectors().constEnd(); ++j) {
-      for (VectorMap::ConstIterator k = _vectorsUsed.constBegin(); k != _vectorsUsed.constEnd(); ++k) {
-        if (j.value() == k.value()) {
-          return true;
-        }
-      }
-    }
-  }
-  return DataObject::uses(p);
-}
-
 QString EventMonitorEntry::_automaticDescriptiveName() const {
   return tr("event");
 }
+
 
 QString EventMonitorEntry::descriptionTip() const {
   return tr("Event: %1").arg(Name());

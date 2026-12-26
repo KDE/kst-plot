@@ -1309,7 +1309,7 @@ void addDataObjects(Registry &r) {
   };
   r.add(documented(eq));
 
-  // event_monitor (section 10.6) -------------------------------------------
+  // event_monitor (section 10.6): does nothing, kept for protocol 1.0 --------
   const QStringList levels{QStringLiteral("notice"), QStringLiteral("warning"), QStringLiteral("error")};
   auto levelOf = [](Debug::LogLevel l) {
     return l == Debug::Error ? 2 : (l == Debug::Warning ? 1 : 0);
@@ -1318,38 +1318,34 @@ void addDataObjects(Registry &r) {
   em.name = QStringLiteral("event_monitor");
   em.inherits = QStringLiteral("data_object");
   em.prefix = QStringLiteral("A");
-  em.doc = QStringLiteral("Evaluates an expression at every new sample and logs the samples where it is true "
-                          "(non-zero), at full data rate. A client polls matches to learn how many were found.");
+  em.doc = QStringLiteral("Deprecated: does nothing. kst 3.3 had event monitors, which looked for samples where an "
+                          "expression is true. Later versions only accept them, so that older scripts and sessions "
+                          "still work. Read new samples in the script instead.");
   em.matches = [](const Target &target) { return bool(as<EventMonitorEntry>(target)); };
   em.props << required(rw(QStringLiteral("expression"), t(K::String),
     [](const Target &target) { return as<EventMonitorEntry>(target)->kstEvent(); },
     [](Context &, const Target &target, const Value &v) {
-      EventMonitorEntryPtr e = as<EventMonitorEntry>(target);
-      e->setEvent(v.s);
-      e->reparse();
+      as<EventMonitorEntry>(target)->setEvent(v.s);
     }, QJsonValue(QJsonValue::Undefined),
-    QStringLiteral("An equation in kst's syntax, true where non-zero, e.g. \"[TEMP_BATT] > 45\".")));
+    QStringLiteral("Kept, but not evaluated or checked.")));
   em.props << rw(QStringLiteral("description"), t(K::String),
     [](const Target &target) { return as<EventMonitorEntry>(target)->description(); },
     [](Context &, const Target &target, const Value &v) { as<EventMonitorEntry>(target)->setDescription(v.s); },
-    QString(), QStringLiteral("Text of the log message (the expression if empty)."));
+    QString(), QStringLiteral("Kept, but not used."));
   em.props << rw(QStringLiteral("level"), TypeDesc::enumOf(levels),
     [=](const Target &target) { return levels.value(levelOf(as<EventMonitorEntry>(target)->level())); },
     [=](Context &, const Target &target, const Value &v) {
       const Debug::LogLevel l[] = {Debug::Notice, Debug::Warning, Debug::Error};
       as<EventMonitorEntry>(target)->setLevel(l[qBound(0, int(levels.indexOf(v.s)), 2)]);
-    }, QStringLiteral("warning"), QStringLiteral("Log level of its messages."));
+    }, QStringLiteral("warning"), QStringLiteral("Kept, but not used."));
   em.props << rw(QStringLiteral("log"), t(K::Bool),
     [](const Target &target) { return as<EventMonitorEntry>(target)->logDebug(); },
     [](Context &, const Target &target, const Value &v) { as<EventMonitorEntry>(target)->setLogDebug(v.b); },
-    true, QStringLiteral("Write a message to kst's log when it finds matches."));
+    true, QStringLiteral("Kept, but not used."));
   em.props << ro(QStringLiteral("matches"), t(K::Int),
-    [](const Target &target) { return double(as<EventMonitorEntry>(target)->matchCount()); },
-    QStringLiteral("Matching samples found since it was created. Only grows: compare with the value read last "
-                   "time to know how many are new."));
+    [](const Target &) { return 0.0; }, QStringLiteral("Always 0."));
   em.props << ro(QStringLiteral("last_match"), t(K::Int),
-    [](const Target &target) { return double(as<EventMonitorEntry>(target)->lastMatch()); },
-    QStringLiteral("Sample index of the latest match; -1 if none."));
+    [](const Target &) { return -1.0; }, QStringLiteral("Always -1: none."));
   em.props << output(QStringLiteral("index"), [](const Target &target) {
     return as<EventMonitorEntry>(target)->outputVectors().value(QStringLiteral("X"));
   });
@@ -1363,12 +1359,7 @@ void addDataObjects(Registry &r) {
     return target;
   };
   em.check = [](const Target &target) {
-    EventMonitorEntryPtr e = as<EventMonitorEntry>(target);
-    if (!e->isValid() || !e->problem().isEmpty()) {
-      QJsonObject d = paramData(QStringLiteral("expression"));
-      d.insert(QStringLiteral("detail"), e->kstEvent());
-      fail(ErrorCode::OperationFailed, QStringLiteral("cannot use expression %1: %2").arg(e->kstEvent(), e->problem()), d);
-    }
+    as<EventMonitorEntry>(target)->warnRemoved();   // here its expression is known
   };
   r.add(documented(em));
 

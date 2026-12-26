@@ -31,7 +31,6 @@
 #include "matrix.h"
 #include "histogram.h"
 #include "psd.h"
-#include "eventmonitorentry.h"
 #include "image.h"
 #include "csd.h"
 #include "basicplugin.h"
@@ -307,11 +306,6 @@ void DataManager::showScalarDialog() {
 
 void DataManager::showStringDialog() {
   DialogLauncher::self()->showStringDialog();
-}
-
-
-void DataManager::showEventMonitorDialog() {
-  DialogLauncher::self()->showEventMonitorDialog();
 }
 
 

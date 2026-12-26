@@ -204,7 +204,6 @@ public Q_SLOTS:
     void createHistogram();
     void createImage();
     void createSpectogram();
-    void createEventMonitor();
 
     void performHeavyStartupActions();
     void cleanup();
@@ -400,7 +399,6 @@ public Q_SLOTS:
     QAction *_newHistogramAct;
     QAction *_newImageAct;
     QAction *_newSpectrogramAct;
-    QAction *_newEventMonitorAct;
 
     QMenu* _recentKstFilesMenu;
     QMenu* _recentDataFilesMenu;

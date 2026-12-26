@@ -2133,15 +2133,16 @@ class Equation(DataObject):
         return self._get("y_out")
 
 class EventMonitor(DataObject):
-    """Evaluates an expression at every new sample and logs the samples where it is True (non-
-    zero), at full data rate. A client polls matches to learn how many were found.
+    """Deprecated: does nothing. kst 3.3 had event monitors, which looked for samples where an
+    expression is True. Later versions only accept them, so that older scripts and sessions
+    still work. Read new samples in the script instead.
     """
     _type = "event_monitor"
     _schema = {"expression": {"kind": "string"}, "description": {"kind": "string"}, "level": {"kind": "enum", "values": ["notice", "warning", "error"]}, "log": {"kind": "bool"}, "matches": {"kind": "int"}, "last_match": {"kind": "int"}, "index": {"kind": "handle", "of": "vector"}, "triggered": {"kind": "handle", "of": "vector"}}
 
     @property
     def expression(self) -> str:
-        """An equation in kst's syntax, True where non-zero, e.g. "[TEMP_BATT] > 45"."""
+        """Kept, but not evaluated or checked."""
         return self._get("expression")
 
     @expression.setter
@@ -2150,7 +2151,7 @@ class EventMonitor(DataObject):
 
     @property
     def description(self) -> str:
-        """Text of the log message (the expression if empty). Default: ""."""
+        """Kept, but not used. Default: ""."""
         return self._get("description")
 
     @description.setter
@@ -2159,7 +2160,7 @@ class EventMonitor(DataObject):
 
     @property
     def level(self) -> Literal["notice", "warning", "error"]:
-        """Log level of its messages. Default: "warning"."""
+        """Kept, but not used. Default: "warning"."""
         return self._get("level")
 
     @level.setter
@@ -2168,7 +2169,7 @@ class EventMonitor(DataObject):
 
     @property
     def log(self) -> bool:
-        """Write a message to kst's log when it finds matches. Default: True."""
+        """Kept, but not used. Default: True."""
         return self._get("log")
 
     @log.setter
@@ -2177,14 +2178,12 @@ class EventMonitor(DataObject):
 
     @property
     def matches(self) -> int:
-        """Matching samples found since it was created. Only grows: compare with the value read
-        last time to know how many are new. Read-only.
-        """
+        """Always 0. Read-only."""
         return self._get("matches")
 
     @property
     def last_match(self) -> int:
-        """Sample index of the latest match; -1 if none. Read-only."""
+        """Always -1: none. Read-only."""
         return self._get("last_match")
 
     @property
@@ -6324,17 +6323,17 @@ class Client(_client.Client):
         return self.create("equation", temporary=temporary, replace=replace, **{"equation": equation, "x": x, "name": name, "interpolate": interpolate})  # type: ignore[return-value]
 
     def event_monitor(self, *, expression: str, name: str = UNSET, description: str = UNSET, level: Literal["notice", "warning", "error"] = UNSET, log: bool = UNSET, temporary: bool = False, replace: bool = False) -> EventMonitor:
-        """Evaluates an expression at every new sample and logs the samples where it is True (non-
-        zero), at full data rate. A client polls matches to learn how many were found.
+        """Deprecated: does nothing. kst 3.3 had event monitors, which looked for samples where an
+        expression is True. Later versions only accept them, so that older scripts and sessions
+        still work. Read new samples in the script instead.
 
         Args:
-            expression: Required. An equation in kst's syntax, True where non-zero, e.g.
-                "[TEMP_BATT] > 45".
+            expression: Required. Kept, but not evaluated or checked.
             name: Descriptive name. Setting it turns automatic naming off; setting "" turns it
                 back on.
-            description: Text of the log message (the expression if empty). Default: "".
-            level: Log level of its messages. Default: "warning".
-            log: Write a message to kst's log when it finds matches. Default: True.
+            description: Kept, but not used. Default: "".
+            level: Kept, but not used. Default: "warning".
+            log: Kept, but not used. Default: True.
             temporary: Owned by this connection: deleted when it closes, never saved; it becomes
                 permanent if something permanent uses it (or a plot shows it). Default: False.
             replace: If an object of this type is already named ``name``, set the given

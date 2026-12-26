@@ -4763,7 +4763,7 @@
   },
   "event_monitor": {
    "abstract": false,
-   "doc": "Evaluates an expression at every new sample and logs the samples where it is true (non-zero), at full data rate. A client polls matches to learn how many were found.",
+   "doc": "Deprecated: does nothing. kst 3.3 had event monitors, which looked for samples where an expression is true. Later versions only accept them, so that older scripts and sessions still work. Read new samples in the script instead.",
    "handle_prefix": "A",
    "inherits": "data_object",
    "methods": {},
@@ -4771,14 +4771,14 @@
     "description": {
      "access": "rw",
      "default": "",
-     "doc": "Text of the log message (the expression if empty).",
+     "doc": "Kept, but not used.",
      "type": {
       "kind": "string"
      }
     },
     "expression": {
      "access": "rw",
-     "doc": "An equation in kst's syntax, true where non-zero, e.g. \"[TEMP_BATT] > 45\".",
+     "doc": "Kept, but not evaluated or checked.",
      "required": true,
      "type": {
       "kind": "string"
@@ -4800,7 +4800,7 @@
     },
     "last_match": {
      "access": "ro",
-     "doc": "Sample index of the latest match; -1 if none.",
+     "doc": "Always -1: none.",
      "type": {
       "kind": "int"
      }
@@ -4808,7 +4808,7 @@
     "level": {
      "access": "rw",
      "default": "warning",
-     "doc": "Log level of its messages.",
+     "doc": "Kept, but not used.",
      "type": {
       "kind": "enum",
       "values": [
@@ -4821,14 +4821,14 @@
     "log": {
      "access": "rw",
      "default": true,
-     "doc": "Write a message to kst's log when it finds matches.",
+     "doc": "Kept, but not used.",
      "type": {
       "kind": "bool"
      }
     },
     "matches": {
      "access": "ro",
-     "doc": "Matching samples found since it was created. Only grows: compare with the value read last time to know how many are new.",
+     "doc": "Always 0.",
      "type": {
       "kind": "int"
      }

@@ -1215,8 +1215,7 @@ Phase 3 of `ipc_plan.md`. Decided 2026-12-14:
   answers.
 - **History lives in data**, not in notifications: a data vector read by
   frame number (10.2) returns every sample since the client last read,
-  however long it waited, and the event monitor keeps a count of matches
-  that only grows (10.6). Something that holds only briefly between two
+  however long it waited. Something that holds only briefly between two
   polls of a *scalar* is not seen; conditions over time ("above 15 A for
   more than 2 s") are worked out from vector data (pykst offers helpers), or
   approximately in kst by polling the `min` slave scalar of a sliding-window
@@ -1418,30 +1417,27 @@ as dialogs or bars over the plots:
 - Headless kst only logs (warnings and errors go to stderr, as any logged
   error does).
 
-### 10.6 The event monitor: `event_monitor`
+### 10.6 The event monitor: `event_monitor` (removed; accepted for compatibility)
 
-kst's *Event Monitor* data object (left out in phase 1b) evaluates an
-expression on every new sample, at full data rate, and logs the samples
-where it is true. kst does the per-sample work; a script polls the
-monitor and learns about matches without fetching every sample.
+Up to kst 3.3 an *Event Monitor* data object evaluated an expression on every
+new sample, counted the samples where it was true and logged them. It was
+removed: it missed new data in sliding-window vectors, and reading by frame
+(10.2) does the same and more. Because the type is part of protocol 1.0, kst
+still accepts it, and still opens sessions that contain one, but the object
+**does nothing**; kst's log says so once for each.
 
 | property | type | access | default | meaning |
 |---|---|---|---|---|
-| `expression` | string | rw, required | | an equation in kst's syntax, true where non-zero, e.g. `"[TEMP_BATT] > 45"` |
-| `description` | string | rw | `""` | text for the log message (the expression if empty) |
-| `level` | enum `notice`, `warning`, `error` | rw | `warning` | log level of its messages |
-| `log` | bool | rw | `true` | write a message to kst's log when it finds matches |
-| `matches` | int | r | | number of matching samples found since it was created; only grows |
-| `last_match` | int | r | -1 | sample index of the latest match |
-| outputs | | | | vectors `index` (sample numbers) and `triggered` (1 where true, else 0) |
+| `expression` | string | rw, required | | kept; not evaluated or checked |
+| `description` | string | rw | `""` | kept; not used |
+| `level` | enum `notice`, `warning`, `error` | rw | `warning` | kept; not used |
+| `log` | bool | rw | `true` | kept; not used |
+| `matches` | int | r | | always 0 |
+| `last_match` | int | r | -1 | always -1 |
+| outputs | | | | vectors `index` and `triggered`: one sample, 0 |
 
-Handle prefix `A` (*new*: kst's event monitors had no short name). A client
-reads `matches` on each `data.changed` (or on its own timer) and compares it
-with the value it saw last: the difference is the number of new matches,
-however long it waited. `triggered` says where. The older e-mail and
-ELOG options are not exposed. *(Since kst 3.3 an event monitor evaluates
-whether or not it logs, so its outputs and `matches` are always current.)*
-Event monitors saved in a session keep their `A` handles.
+Handle prefix `A`. New scripts read new samples by frame (10.2), or use an
+equation such as `[V3] > 45`.
 
 Conditions over time ("above 15 A for more than 2 s") are left to clients
 (pykst's `conditions` helpers read the data by frame and keep their state

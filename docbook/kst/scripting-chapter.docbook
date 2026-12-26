@@ -222,10 +222,7 @@ save a session a script only watched.
 A script can also read only the samples that arrived since it last looked,
 so that it misses nothing however rarely it checks; the
 <application>pykst</application> manual shows how, including how to watch
-for a condition that holds for some time. &kst; itself can watch a
-condition sample by sample with an event monitor
-(<menuchoice><guimenu>Create</guimenu><guimenuitem>Event Monitor</guimenuitem></menuchoice>),
-which counts and logs the samples that match.
+for a condition that holds for some time.
 </para>
 </sect1>
 

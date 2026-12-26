@@ -2,7 +2,7 @@
  *                                                                         *
  *   copyright : (C) 2007 The University of Toronto                        *
  *                   netterfield@astro.utoronto.ca                         *
- *   copyright : (C) 2004 University of British Columbia                   *
+ *   copyright : (C) 2004 University of British Columbia                  *
  *                   dscott@phas.ubc.ca                                    *
  *                                                                         *
  *   This program is free software; you can redistribute it and/or modify  *
@@ -12,121 +12,66 @@
  *                                                                         *
  ***************************************************************************/
 
-
 #ifndef EVENTMONITORENTRY_H
 #define EVENTMONITORENTRY_H
-
-#include <qtimer.h>
 
 #include "dataobject.h"
 #include "debug.h"
 
-namespace Equations {
-  class Node;
-  class Context;
-}
-
 namespace Kst {
 
+/** Event monitors were removed after Kst 3.3.  This is what is left of them:
+ *  an object that keeps its settings but watches nothing, so that sessions
+ *  which have one still open (with whatever uses its output vectors), and
+ *  so that scripts for protocol 1.0 still run.  Nothing in Kst's windows
+ *  makes one. */
 class KSTMATH_EXPORT EventMonitorEntry : public DataObject {
   Q_OBJECT
   public:
     static const QString staticTypeString;
-    QString typeString() const { return staticTypeString; }
+    QString typeString() const override { return staticTypeString; }
     static const QString staticTypeTag;
 
-    void save(QXmlStreamWriter &s);
-    QString propertyString() const;
-    void showNewDialog();
-    void showEditDialog();
+    void save(QXmlStreamWriter &s) override;
+    QString propertyString() const override;
+    void showNewDialog() override {}
+    void showEditDialog() override;
 
-    bool needToEvaluate();
-    bool isValid() { return _isValid; }
-
-    /** What is wrong with the expression, in words for the user; empty if
-     *  nothing is.  No sample matches an expression that has a problem. */
-    const QString& problem() const { return _problem; }
-
-    void log(int idx);
     const QString& kstEvent() const { return _event; }
     const QString& description() const { return _description; }
     Debug::LogLevel level() const { return _level; }
-    Equations::Node* expression() const { return _pExpression; }
     bool logDebug() const { return _logDebug; }
-    bool logEMail() const { return _logEMail; }
-    bool logELOG() const { return _logELOG; }
-    const QString& eMailRecipients() const { return _eMailRecipients; }
-    // Matching samples found since it was created (only grows), and the
-    // index of the latest (-1: none).
-    qint64 matchCount() const { return _matchCount; }
-    qint64 lastMatch() const { return _lastMatch; }
-    const QString& scriptCode() const;
 
-    void setScriptCode(const QString& script);
-    void setEvent(const QString& str);
-    void setDescription(const QString& str);
-    void setLevel(Debug::LogLevel level);
-    void setExpression(Equations::Node* pExpression);
-    void setLogDebug(bool logDebug);
-    void setLogEMail(bool logEMail);
-    void setLogELOG(bool logELOG);
-    void setEMailRecipients(const QString& str);
+    void setEvent(const QString& event) { _event = event; }
+    void setDescription(const QString& description) { _description = description; }
+    void setLevel(Debug::LogLevel level) { _level = level; }
+    void setLogDebug(bool logDebug) { _logDebug = logDebug; }
 
-    bool reparse();
+    /** Logs, once for each object, that it does nothing. */
+    void warnRemoved();
 
-    DataObjectPtr makeDuplicate() const;
+    DataObjectPtr makeDuplicate() const override;
+    QString descriptionTip() const override;
+    void internalUpdate() override {}
 
-    bool uses(ObjectPtr p) const;
-
-    virtual QString descriptionTip() const;
-
-    virtual void internalUpdate();
-    // The vectors its expression uses are not among its input vectors:
-    // count them too, so that it runs when they change.
-    qint64 minInputSerial() const override;
-    qint64 maxInputSerialOfLastChange() const override;
   protected:
     EventMonitorEntry(ObjectStore *store);
-    ~EventMonitorEntry();
+    ~EventMonitorEntry() override;
 
     friend class ObjectStore;
 
-    virtual QString _automaticDescriptiveName() const;
-    virtual void _initializeShortName();
-
-    bool event(QEvent *e);
-
-  private slots:
-    void doLog(const QString& logMessage) const;
+    QString _automaticDescriptiveName() const override;
+    void _initializeShortName() override;
 
   private:
-    void logImmediately(bool sendEvent = true);
-
-    static const QString OUTXVECTOR;
-    static const QString OUTYVECTOR;
-
-    VectorMap _vectorsUsed;
-    QVector<int> _indexArray;
     QString _event;
-    QString _problem;
     QString _description;
-    QString _eMailRecipients;
-    Debug::LogLevel _level;
-    Equations::Node* _pExpression;
-    VectorMap::Iterator _xVector;
-    VectorMap::Iterator _yVector;
-    bool _logDebug;
-    bool _logEMail;
-    bool _logELOG;
-    bool _isValid;
-    int _numDone;
-    qint64 _matchCount = 0;
-    qint64 _lastMatch = -1;
-    QString _script;
+    Debug::LogLevel _level = Debug::Warning;
+    bool _logDebug = true;
+    bool _warned = false;
 };
 
 typedef SharedPtr<EventMonitorEntry> EventMonitorEntryPtr;
-typedef ObjectList<EventMonitorEntry> EventMonitorEntryList;
 
 }
 

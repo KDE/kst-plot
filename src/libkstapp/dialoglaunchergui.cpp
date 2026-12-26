@@ -23,7 +23,6 @@
 #include "powerspectrumdialog.h"
 #include "csddialog.h"
 #include "imagedialog.h"
-#include "eventmonitordialog.h"
 #include "basicplugindialog.h"
 #include "filterfitdialog.h"
 #include "datasourcedialog.h"
@@ -210,15 +209,6 @@ void DialogLauncherGui::showCSDDialog(ObjectPtr objectPtr, VectorPtr vector) {
 }
 
 
-void DialogLauncherGui::showEventMonitorDialog(ObjectPtr objectPtr) {
-  if (raiseExisting(objectPtr)) {
-    return;
-  }
-  EventMonitorDialog *dialog = new EventMonitorDialog(objectPtr, kstApp->mainWindow());
-  dialog->show();
-}
-
-
 void DialogLauncherGui::showBasicPluginDialog(QString pluginName, ObjectPtr objectPtr, VectorPtr vectorX, VectorPtr vectorY, PlotItemInterface *plotItem) {
   if (raiseExisting(objectPtr)) {
     return;
@@ -269,7 +259,7 @@ void DialogLauncherGui::showObjectDialog(ObjectPtr objectPtr) {
   } else if (PSDPtr psd = kst_cast<PSD>(objectPtr)) {
     DialogLauncher::self()->showPowerSpectrumDialog(psd);
   } else if (EventMonitorEntryPtr eventMonitorEntry = kst_cast<EventMonitorEntry>(objectPtr)) {
-    DialogLauncher::self()->showEventMonitorDialog(eventMonitorEntry);
+    eventMonitorEntry->showEditDialog(); // has none: says that it does nothing
   } else if (ImagePtr image = kst_cast<Image>(objectPtr)) {
     DialogLauncher::self()->showImageDialog(image);
   } else if (CSDPtr csd = kst_cast<CSD>(objectPtr)) {

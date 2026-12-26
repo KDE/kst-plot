@@ -49,7 +49,7 @@ Dialog</guimenuitem></menuchoice> shows what &kst; has loaded, and what has
 gone wrong. The <guilabel>Data Sources</guilabel> tab lists the types of data
 your copy can read. The <guilabel>Log</guilabel> tab shows the data sources
 and plugins as they were loaded, along with warnings and errors, and the
-messages of event monitors and scripts.
+messages of scripts.
 </para>
 <para>
 You do not have to keep the log open to notice problems. When &kst; logs a

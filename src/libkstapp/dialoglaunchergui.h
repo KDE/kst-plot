@@ -52,8 +52,6 @@ class DialogLauncherGui : public DialogLauncher {
 
     virtual void showCSDDialog(ObjectPtr objectPtr = 0, VectorPtr vector = 0);
 
-    virtual void showEventMonitorDialog(ObjectPtr objectPtr = 0);
-
     //plugins
     virtual void showBasicPluginDialog(QString pluginName, ObjectPtr objectPtr = 0, VectorPtr vectorX = 0, VectorPtr vectorY = 0, PlotItemInterface *plotItem = 0 );
 

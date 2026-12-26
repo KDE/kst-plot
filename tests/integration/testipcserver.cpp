@@ -36,6 +36,7 @@
 #include "application.h"
 #include "applicationsettingsdialog.h"
 #include "config.h"
+#include "debug.h"
 #include "document.h"
 #include "datavector.h"
 #include "editablevector.h"
@@ -638,13 +639,9 @@ private Q_SLOTS:
     const QList<QPair<QString, QString>> bad{{"foo(x)", "Unknown function foo()."}, {"1+sinn(x)", "Unknown function sinn()."},
                                              {"nosuch", "Unknown name nosuch"}, {"sin()", "sin"}, {"[NoSuch]", "[NoSuch]"}};
     for (const auto &b : bad) {
-      QJsonObject r = c->call("object.create", obj({{"type", "equation"}, {"props", obj({{"equation", b.first}, {"x", x}})}}));
+      const QJsonObject r = c->call("object.create", obj({{"type", "equation"}, {"props", obj({{"equation", b.first}, {"x", x}})}}));
       QCOMPARE(errorName(r), QStringLiteral("operation_failed"));
-      QString message = r.value("error").toObject().value("message").toString();
-      QVERIFY2(message.contains(b.second), qPrintable(message));
-      r = c->call("object.create", obj({{"type", "event_monitor"}, {"props", obj({{"expression", b.first}})}}));
-      QCOMPARE(errorName(r), QStringLiteral("operation_failed"));
-      message = r.value("error").toObject().value("message").toString();
+      const QString message = r.value("error").toObject().value("message").toString();
       QVERIFY2(message.contains(b.second), qPrintable(message));
     }
     QCOMPARE(result(c->call("object.list")).value("objects").toArray().size(), before);
@@ -1940,38 +1937,82 @@ private Q_SLOTS:
     QCOMPARE(errorName(c->call("session.notify")), QStringLiteral("invalid_params"));
   }
 
-  void eventMonitor() {
+  // Event monitors were removed after kst 3.3, but scripts for protocol 1.0 can still make one: it
+  // does nothing, and the log says so once.
+  void eventMonitorStub() {
     auto c = connectClient();
-    const QString ds = result(c->call("object.create", obj({{"type", "data_source"},
-                                                            {"props", obj({{"file", _data}})}}))).value("handle").toString();
-    const QString v = result(c->call("object.create", obj({{"type", "data_vector"},
-                                      {"props", obj({{"data_source", ds}, {"field", "Column 1"}})}}))).value("handle").toString();
-    QJsonObject r = c->call("object.create", obj({{"type", "event_monitor"},
-                                                  {"props", obj({{"expression", QStringLiteral("[%1] > 90").arg(v)},
-                                                                 {"description", "high"}, {"log", false}})}}));
-    const QString a = result(r).value("handle").toString();
+    const QString v = result(c->call("object.create", obj({{"type", "generated_vector"},
+                                      {"props", obj({{"from", 0}, {"to", 99}, {"num_samples", 100}})}}))).value("handle").toString();
+    const int logBefore = Debug::self()->logLength();
+    const QString a = result(c->call("object.create", obj({{"type", "event_monitor"},
+                                      {"props", obj({{"expression", QStringLiteral("[%1] > 90").arg(v)},
+                                                     {"description", "high"}, {"level", "error"}, {"log", false}})}})))
+                        .value("handle").toString();
     QVERIFY2(a.startsWith('A'), qPrintable(a));
+    result(c->call("object.set", obj({{"handle", a}, {"props", obj({{"description", "higher"}})}})));
     c->call("session.wait_for_data");
-    QJsonObject p = result(c->call("object.get", obj({{"handle", a}}))).value("props").toObject();
-    QCOMPARE(p.value("matches").toInt(), 10);
-    QCOMPARE(p.value("last_match").toInt(), 99);
-    QCOMPARE(p.value("level").toString(), QStringLiteral("warning"));
-    QCOMPARE(p.value("description").toString(), QStringLiteral("high"));
-    QVERIFY(p.value("triggered").toString().startsWith('V'));
-    QCOMPARE(errorName(c->call("object.create", obj({{"type", "event_monitor"},
-                                                     {"props", obj({{"expression", "[nonsense"}})}}))),
-             QStringLiteral("operation_failed"));
+    QCOMPARE(Debug::self()->logLength(), logBefore + 1);
+
+    auto check = [&]() {
+      const QJsonObject p = result(c->call("object.get", obj({{"handle", a}}))).value("props").toObject();
+      QCOMPARE(p.value("expression").toString(), QStringLiteral("[%1] > 90").arg(v));
+      QCOMPARE(p.value("description").toString(), QStringLiteral("higher"));
+      QCOMPARE(p.value("level").toString(), QStringLiteral("error"));
+      QCOMPARE(p.value("log").toBool(), false);
+      QCOMPARE(p.value("matches").toInt(), 0);
+      QCOMPARE(p.value("last_match").toInt(), -1);
+      QVERIFY(p.value("index").toString().startsWith('V'));
+      QVERIFY(p.value("triggered").toString().startsWith('V'));
+    };
+    check();
 
     // Saved and opened again: the same handle and settings.
     const QString file = _dir.filePath("monitor.kst");
     QVERIFY(c->call("session.save", obj({{"file", file}})).contains("result"));
     QVERIFY(c->call("session.open", obj({{"file", file}})).contains("result"));
-    const QJsonArray monitors = result(c->call("object.list", obj({{"type", "event_monitor"}}))).value("objects").toArray();
-    QCOMPARE(monitors.size(), 1);
-    QCOMPARE(monitors.at(0).toObject().value("handle").toString(), a);
-    p = result(c->call("object.get", obj({{"handle", a}}))).value("props").toObject();
-    QCOMPARE(p.value("description").toString(), QStringLiteral("high"));
-    QCOMPARE(p.value("log").toBool(), false);
+    check();
+  }
+
+  // A session saved by kst 3.3, with an event monitor whose output is plotted and used in an
+  // equation: everything in it opens, with its handles.
+  void eventMonitorInOldSession() {
+    const QString file = _dir.filePath("oldmonitor.kst");
+    QFile f(file);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    f.write(
+      "<?xml version='1.0' encoding='UTF-8'?>\n"
+      "<kst version='2.1.0'>\n"
+      "    <data/>\n"
+      "    <variables>\n"
+      "        <generatedvector first='0' last='1' min='0' max='1' count='11' initialVNum='1' initialXNum='1'/>\n"
+      "    </variables>\n"
+      "    <objects>\n"
+      "        <eventmonitor equation='[V1] &gt; 0.75' description='high' logdebug='true' loglevel='8' logemail='true' logelog='true' emailrecipients='someone@example.com' script='x=1' initialVNum='2' initialXNum='14' initialANum='1'/>\n"
+      "        <equation expression='2*[event:fixme: set _slaveName (V3)]' xvector='0..1 (V1)' initialVNum='4' initialXNum='40' initialENum='1'/>\n"
+      "    </objects>\n"
+      "    <relations>\n"
+      "        <curve xvector='event:fixme: set _slaveName (V2)' yvector='event:fixme: set _slaveName (V3)' color='#00a6ff' haslines='true' linewidth='1' initialCNum='1'/>\n"
+      "    </relations>\n"
+      "    <graphics currentTab='0'>\n"
+      "    </graphics>\n"
+      "</kst>\n");
+    f.close();
+    auto c = connectClient();
+    QVERIFY(c->call("session.open", obj({{"file", file}})).contains("result"));
+    c->call("session.wait_for_data");
+    auto props = [&](const char *handle) {
+      return result(c->call("object.get", obj({{"handle", handle}}))).value("props").toObject();
+    };
+    QCOMPARE(props("A1").value("description").toString(), QStringLiteral("high"));
+    QCOMPARE(props("A1").value("triggered").toString(), QStringLiteral("V3"));
+    QCOMPARE(props("E1").value("equation").toString().count("(V3)"), 1);
+    QCOMPARE(props("C1").value("x").toString(), QStringLiteral("V2"));
+    QCOMPARE(props("C1").value("y").toString(), QStringLiteral("V3"));
+    bool logged = false;
+    for (const Debug::LogMessage &m : Debug::self()->messages()) {
+      logged = logged || (m.msg.contains("event monitors") && m.msg.contains("[V1] > 0.75"));
+    }
+    QVERIFY(logged);
   }
 
   // ---- Interaction (section 12)

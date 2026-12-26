@@ -52,7 +52,6 @@ class DataManager : public QDialog, Ui::DataManager
     void showHistogramDialog();
     void showPowerSpectrumDialog();
     void showImageDialog();
-    void showEventMonitorDialog();
     void showEquationDialog();
     void showPluginDialog(QString &pluginName);
     void showFitDialog();

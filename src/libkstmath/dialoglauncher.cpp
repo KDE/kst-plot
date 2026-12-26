@@ -102,11 +102,6 @@ void DialogLauncher::showEquationDialog(ObjectPtr objectPtr) {
 }
 
 
-void DialogLauncher::showEventMonitorDialog(ObjectPtr objectPtr) {
-  Q_UNUSED(objectPtr);
-}
-
-
 void DialogLauncher::showHistogramDialog(ObjectPtr objectPtr, VectorPtr vector) {
   Q_UNUSED(objectPtr);
   Q_UNUSED(vector);
