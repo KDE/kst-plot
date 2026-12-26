@@ -74,6 +74,16 @@ kst_add_test(testnumericalplugins
   LIBS Kst6Core Kst6Math Qt6::Widgets
   LABELS integration)
 
+# Shortcuts agree with their tool tips; kst --help
+kst_add_test(testmainwindow
+  SOURCES testmainwindow.cpp
+  LIBS Kst6App
+  LABELS integration
+  TIMEOUT 60)
+if(TARGET kst)
+  add_dependencies(testmainwindow kst)
+endif()
+
 # The IPC server over its socket: handshake, framing, objects, batches, session calls, the
 # execution gate, and the kst binary started --headless --ipc-socket (devel-docs/ipc_protocol.md)
 kst_add_test(testipcserver

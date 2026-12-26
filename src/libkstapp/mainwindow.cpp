@@ -1394,14 +1394,14 @@ void MainWindow::createActions() {
   _backSmallAct->setStatusTip(tr("Back 1/5th screen (Shift + Page Up)"));
   _backSmallAct->setToolTip(tr("Back 1/5th screen (Shift + Page Up)"));
   _backSmallAct->setIcon(KstGetIcon("page-previous"));
-  _backSmallAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_PageDown));
+  _backSmallAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_PageUp));
   connect(_backSmallAct, SIGNAL(triggered()), this, SLOT(backSmall()));
 
   _forwardSmallAct = new QAction(tr("&Forward 1/5th Screen"), this);
-  _forwardSmallAct->setStatusTip(tr("Forward 1/5th screen (Page Down)"));
-  _forwardSmallAct->setToolTip(tr("Forward 1/5th screen (Page Down)"));
+  _forwardSmallAct->setStatusTip(tr("Forward 1/5th screen (Shift + Page Down)"));
+  _forwardSmallAct->setToolTip(tr("Forward 1/5th screen (Shift + Page Down)"));
   _forwardSmallAct->setIcon(KstGetIcon("page-next"));
-  _forwardSmallAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_PageUp));
+  _forwardSmallAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_PageDown));
   connect(_forwardSmallAct, SIGNAL(triggered()), this, SLOT(forwardSmall()));
 
   _readFromEndAct = new QAction(tr("&Count from End"), this);
