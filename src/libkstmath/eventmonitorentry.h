@@ -43,6 +43,10 @@ class KSTMATH_EXPORT EventMonitorEntry : public DataObject {
     bool needToEvaluate();
     bool isValid() { return _isValid; }
 
+    /** What is wrong with the expression, in words for the user; empty if
+     *  nothing is.  No sample matches an expression that has a problem. */
+    const QString& problem() const { return _problem; }
+
     void log(int idx);
     const QString& kstEvent() const { return _event; }
     const QString& description() const { return _description; }
@@ -104,6 +108,7 @@ class KSTMATH_EXPORT EventMonitorEntry : public DataObject {
     VectorMap _vectorsUsed;
     QVector<int> _indexArray;
     QString _event;
+    QString _problem;
     QString _description;
     QString _eMailRecipients;
     Debug::LogLevel _level;

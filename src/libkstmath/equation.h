@@ -71,6 +71,11 @@ class KSTMATH_EXPORT Equation : public DataObject {
 
     bool isValid();
 
+    /** What is wrong with the equation, in words for the user; empty if
+     *  nothing is.  An equation can be valid and still have a problem: where
+     *  it uses a function or name that does not exist, its value is NaN. */
+    const QString& problem() const { return _problem; }
+
     void showNewDialog();
     void showEditDialog();
 
@@ -105,6 +110,7 @@ class KSTMATH_EXPORT Equation : public DataObject {
 
   private:
     QString _equation;
+    QString _problem;
 
     VectorMap VectorsUsed;
     ScalarMap ScalarsUsed;

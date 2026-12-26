@@ -629,6 +629,34 @@ private Q_SLOTS:
     QCOMPARE(result(c->call("object.list")).value("objects").toArray().size(), before);
   }
 
+  // A function or name that does not exist is an error, not 0.
+  void equationWithUnknownNames() {
+    auto c = connectClient();
+    const QString x = result(c->call("object.create", obj({{"type", "generated_vector"},
+                                                           {"props", obj({{"from", 0}, {"to", 1}})}}))).value("handle").toString();
+    const int before = result(c->call("object.list")).value("objects").toArray().size();
+    const QList<QPair<QString, QString>> bad{{"foo(x)", "Unknown function foo()."}, {"1+sinn(x)", "Unknown function sinn()."},
+                                             {"nosuch", "Unknown name nosuch"}, {"sin()", "sin"}, {"[NoSuch]", "[NoSuch]"}};
+    for (const auto &b : bad) {
+      QJsonObject r = c->call("object.create", obj({{"type", "equation"}, {"props", obj({{"equation", b.first}, {"x", x}})}}));
+      QCOMPARE(errorName(r), QStringLiteral("operation_failed"));
+      QString message = r.value("error").toObject().value("message").toString();
+      QVERIFY2(message.contains(b.second), qPrintable(message));
+      r = c->call("object.create", obj({{"type", "event_monitor"}, {"props", obj({{"expression", b.first}})}}));
+      QCOMPARE(errorName(r), QStringLiteral("operation_failed"));
+      message = r.value("error").toObject().value("message").toString();
+      QVERIFY2(message.contains(b.second), qPrintable(message));
+    }
+    QCOMPARE(result(c->call("object.list")).value("objects").toArray().size(), before);
+
+    // Renaming a vector does not make an equation that uses it bad.
+    const QString v = result(c->call("object.create", obj({{"type", "generated_vector"}, {"props", obj({{"name", "first"}})}}))).value("handle").toString();
+    const QString e = result(c->call("object.create", obj({{"type", "equation"},
+                                                           {"props", obj({{"equation", "atan2([first],2)"}, {"x", x}})}}))).value("handle").toString();
+    result(c->call("object.set", obj({{"handle", v}, {"props", obj({{"name", "second"}})}})));
+    result(c->call("object.set", obj({{"handle", e}, {"props", obj({{"interpolate", true}})}})));
+  }
+
   void floatsAndColors() {
     auto c = connectClient();
     const QString x = result(c->call("object.create", obj({{"type", "scalar"},

@@ -99,6 +99,12 @@ void EventMonitorEntry::_initializeShortName() {
 bool EventMonitorEntry::reparse() {
   _isValid = false;
   if (!_event.isEmpty()) {
+    // An expression that does not parse is parsed again at each update: log it once.
+    const QString before = _problem;
+    _problem.clear();
+    if (!Equations::check(store(), _event, &_problem) && _problem != before) {
+      Debug::self()->log(tr("Event monitor [%1] cannot be evaluated: %2").arg(_event, _problem), Debug::Error);
+    }
     Equations::mutex().lock();
     const QByteArray bytes = _event.toLatin1();
     YY_BUFFER_STATE buffer = yy_scan_bytes(bytes.constData(), bytes.length());
@@ -186,7 +192,7 @@ void EventMonitorEntry::internalUpdate() {
     if (_pExpression) {
       for (ctx.i = _numDone; ctx.i < ns; ++ctx.i) {
         const double value = _pExpression->value(&ctx);
-        if (value != 0.0) { // The expression evaluates to true
+        if (_problem.isEmpty() && value != 0.0) { // The expression evaluates to true
           log(ctx.i);
           if (rawValuesX && rawValuesY) {
             rawValuesX[ctx.i] = ctx.i;
@@ -215,6 +221,7 @@ void EventMonitorEntry::internalUpdate() {
 void EventMonitorEntry::setEvent(const QString& strEvent) {
   if (_event != strEvent) {
     _event = strEvent;
+    _problem.clear();
     _vectorsUsed.clear();
     _inputScalars.clear();
 

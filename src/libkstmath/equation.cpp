@@ -34,6 +34,7 @@
 #include "eparse-eh.h"
 #include "datacollection.h"
 #include "debug.h"
+#include "math_kst.h"
 
 #include "generatedvector.h"
 #include "objectstore.h"
@@ -123,6 +124,7 @@ void Equation::internalUpdate() {
   _xInVector = _inputVectors[XINVECTOR];
   Equations::Context ctx;
   ctx.sampleCount = _ns;
+  ctx.noPoint = Kst::NOPOINT;
   ctx.xVector = _xInVector;
 
   _pe->update(&ctx);
@@ -256,6 +258,7 @@ void Equation::setEquation(const QString& in_fn) {
       Equations::mutex().unlock();
       Equations::Context ctx;
       ctx.sampleCount = _ns;
+      ctx.noPoint = Kst::NOPOINT;
       ctx.xVector = _xInVector;
       Equations::FoldVisitor vis(&ctx, &_pe);
       StringMap sm;
@@ -283,6 +286,13 @@ void Equation::setEquation(const QString& in_fn) {
     }
   }
   _isValid = _pe != 0L && objectsFound;
+
+  _problem.clear();
+  if (!check(store(), _equation, &_problem) && _isValid) {
+    // It parses, but e.g. a function does not exist (an old session can have
+    // such an equation).  Keep it, so that it can be corrected.
+    Debug::self()->log(tr("Equation [%1] cannot be evaluated: %2").arg(_equation, _problem), Debug::Error);
+  }
 
   if (_pe) {
     _equation = reparsedEquation(); // update the string
@@ -486,6 +496,7 @@ bool Equation::FillY(bool force) {
 
   Equations::Context ctx;
   ctx.sampleCount = _ns;
+  ctx.noPoint = Kst::NOPOINT;
   ctx.xVector = iv;
 
   if (!_pe) {

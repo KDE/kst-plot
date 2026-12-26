@@ -1301,10 +1301,10 @@ void addDataObjects(Registry &r) {
   };
   eq.check = [](const Target &target) {
     EquationPtr e = as<Equation>(target);
-    if (!e->isValid()) {
+    if (!e->isValid() || !e->problem().isEmpty()) {
       QJsonObject d = paramData(QStringLiteral("equation"));
       d.insert(QStringLiteral("detail"), e->equation());
-      fail(ErrorCode::OperationFailed, QStringLiteral("equation does not parse: %1").arg(e->equation()), d);
+      fail(ErrorCode::OperationFailed, QStringLiteral("cannot use equation %1: %2").arg(e->equation(), e->problem()), d);
     }
   };
   r.add(documented(eq));
@@ -1364,10 +1364,10 @@ void addDataObjects(Registry &r) {
   };
   em.check = [](const Target &target) {
     EventMonitorEntryPtr e = as<EventMonitorEntry>(target);
-    if (!e->isValid()) {
+    if (!e->isValid() || !e->problem().isEmpty()) {
       QJsonObject d = paramData(QStringLiteral("expression"));
       d.insert(QStringLiteral("detail"), e->kstEvent());
-      fail(ErrorCode::OperationFailed, QStringLiteral("expression does not parse: %1").arg(e->kstEvent()), d);
+      fail(ErrorCode::OperationFailed, QStringLiteral("cannot use expression %1: %2").arg(e->kstEvent(), e->problem()), d);
     }
   };
   r.add(documented(em));

@@ -12,12 +12,15 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
+#include <cmath>
+
 #include "application.h"
 #include "debug.h"
 #include "document.h"
 #include "equation.h"
 #include "equationdialog.h"
 #include "eventmonitordialog.h"
+#include "eventmonitorentry.h"
 #include "expressioncheck.h"
 #include "generatedvector.h"
 #include "mainwindow.h"
@@ -146,6 +149,38 @@ private Q_SLOTS:
     dialog->close();
     // WA_DeleteOnClose posts the deletion: run it, so the dialog is not leaked at exit.
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+  }
+
+  // Sessions saved by older versions can have a function that does not exist: the value is NaN, not
+  // 0, the log says why, and an event monitor does not trigger.
+  void unknownFunctionsOutsideDialogs() {
+    const int logBefore = Debug::self()->logLength();
+    for (const QString &text : {QString("foo(x)"), QString("sinn(x)+1"), QString("sin()"), QString("nosuch")}) {
+      Kst::EquationPtr eq = store()->createObject<Kst::Equation>();
+      eq->writeLock();
+      eq->setEquation(text);
+      eq->setExistingXVector(_v, false);
+      eq->registerChange();
+      eq->internalUpdate();
+      eq->unlock();
+      QVERIFY(!eq->problem().isEmpty());
+      QCOMPARE(eq->vY()->length(), _v->length());
+      QVERIFY(std::isnan(eq->vY()->value()[0]));
+      store()->removeObject(eq);
+    }
+    QCOMPARE(Debug::self()->logLength(), logBefore + 4);
+
+    Kst::EventMonitorEntryPtr em = store()->createObject<Kst::EventMonitorEntry>();
+    em->writeLock();
+    em->setEvent("sinn(1)+1");
+    em->reparse();
+    em->registerChange();
+    em->internalUpdate();
+    em->unlock();
+    QVERIFY(!em->problem().isEmpty());
+    QCOMPARE(em->matchCount(), 0);
+    QCOMPARE(Debug::self()->logLength(), logBefore + 5);
+    store()->removeObject(em);
   }
 
   void eventMonitorDialog() {
