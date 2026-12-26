@@ -34,3 +34,10 @@ Changes since 3.3.0 that users must know about, for the release page and the web
 - Interpolation plugins no longer crash when X' goes outside the range of X; the result there is NaN.
 - The shortcuts of Back and Forward 1/5th Screen are no longer swapped.
 - The dialogs for new filters and fits show the name of the selected plugin.
+- The covariance matrix of the unweighted exponential fit, and of the unweighted Gaussian fit with a
+  fixed offset, was stored with its elements in the wrong places.
+- Interpolation plugins no longer ask for one more point than they need: linear works with two.
+- The scalars of a fit's parameters keep their short names (such as X95) when a session is saved and
+  opened again. They could be renumbered. Sessions saved by older versions may still be, once.
+- The dialog for an existing filter or fit no longer offers to change it to another plugin, which
+  could not work.
