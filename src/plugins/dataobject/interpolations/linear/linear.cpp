@@ -157,7 +157,7 @@ bool LinearSource::algorithm() {
   Kst::VectorPtr inputVectorX1 = _inputVectors[VECTOR_IN_X1];
   Kst::VectorPtr outputVector = _outputVectors[VECTOR_OUT];
 
-  return interpolate( inputVectorX, inputVectorY, inputVectorX1, outputVector, gsl_interp_linear);
+  return interpolate( inputVectorX, inputVectorY, inputVectorX1, outputVector, gsl_interp_linear, _errorString);
 }
 
 

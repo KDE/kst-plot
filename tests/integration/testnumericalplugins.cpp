@@ -1,0 +1,216 @@
+/***************************************************************************
+ *                                                                         *
+ *   copyright : (C) 2026 The University of Toronto                        *
+ *                   netterfield@astro.utoronto.ca                         *
+ *                                                                         *
+ *   This program is free software; you can redistribute it and/or modify  *
+ *   it under the terms of the GNU General Public License as published by  *
+ *   the Free Software Foundation; either version 2 of the License, or     *
+ *   (at your option) any later version.                                   *
+ *                                                                         *
+ ***************************************************************************/
+
+// The results of data-object plugins, loaded as kst loads them, against values worked out here.
+
+#include <QtTest>
+#include <QTemporaryDir>
+
+#include <cmath>
+#include <limits>
+
+#include "basicplugin.h"
+#include "dataobject.h"
+#include "editablevector.h"
+#include "objectstore.h"
+#include "testsettings.h"
+
+using namespace Kst;
+
+typedef QVector<double> Values;
+Q_DECLARE_METATYPE(Values)
+
+namespace {
+
+const double NaN = std::numeric_limits<double>::quiet_NaN();
+const double Inf = std::numeric_limits<double>::infinity();
+
+ObjectStore _store;
+
+VectorPtr makeVector(const Values &values) {
+  EditableVectorPtr v = _store.createObject<EditableVector>();
+  v->writeLock();
+  v->resize(values.size());
+  for (int i = 0; i < values.size(); ++i) {
+    v->setValue(i, values[i]);
+  }
+  v->registerChange();
+  v->internalUpdate();
+  v->unlock();
+  return v;
+}
+
+Values valuesOf(VectorPtr v) {
+  Values r;
+  for (int i = 0; i < v->length(); ++i) {
+    r << v->value()[i];
+  }
+  return r;
+}
+
+BasicPluginPtr makePlugin(const QString &name) {
+  if (!DataObject::pluginList().contains(name)) {
+    return BasicPluginPtr();   // built without GSL
+  }
+  DataObjectConfigWidget *widget = DataObject::pluginWidget(name);
+  BasicPluginPtr p = kst_cast<BasicPlugin>(DataObject::createPlugin(name, &_store, widget, true));
+  delete widget;
+  return p;
+}
+
+void update(BasicPluginPtr p) {
+  p->writeLock();
+  p->registerChange();
+  p->internalUpdate();
+  p->unlock();
+}
+
+// Repeatable values between -1 and 1, without symmetry.
+Values noise(int n, quint32 seed) {
+  QRandomGenerator g(seed);
+  Values r;
+  for (int i = 0; i < n; ++i) {
+    r << 2.0 * g.generateDouble() - 1.0;
+  }
+  return r;
+}
+
+double at(const Values &v, int i) { return i >= 0 && i < v.size() ? v[i] : 0.0; }
+
+// The convolution of data with response, whose sample size/2 is time zero.
+Values convolved(const Values &data, const Values &response) {
+  Values r(data.size(), 0.0);
+  for (int n = 0; n < data.size(); ++n) {
+    for (int j = 0; j < response.size(); ++j) {
+      r[n] += response[j] * at(data, n - (j - int(response.size()) / 2));
+    }
+  }
+  return r;
+}
+
+// sum of a(i) b(i + lag), for lags from -n/2
+Values correlated(const Values &a, const Values &b) {
+  const int n = a.size();
+  Values r(n, 0.0);
+  for (int k = 0; k < n; ++k) {
+    for (int i = 0; i < n; ++i) {
+      r[k] += a[i] * at(b, i + k - n / 2);
+    }
+  }
+  return r;
+}
+
+void compare(const Values &actual, const Values &expected, double tolerance = 1e-9) {
+  QCOMPARE(actual.size(), expected.size());
+  for (int i = 0; i < actual.size(); ++i) {
+    const bool same = std::isnan(expected[i]) ? std::isnan(actual[i])
+                                              : std::fabs(actual[i] - expected[i]) <= tolerance;
+    QVERIFY2(same, qPrintable(QString("sample %1: %2, expected %3").arg(i).arg(actual[i], 0, 'g', 12).arg(expected[i], 0, 'g', 12)));
+  }
+}
+
+}
+
+#define REQUIRE_PLUGIN(p, name) \
+  BasicPluginPtr p = makePlugin(name); \
+  if (!p) QSKIP("plugin not built (no GSL)")
+
+class TestNumericalPlugins : public QObject {
+  Q_OBJECT
+
+private Q_SLOTS:
+  void cleanupTestCase() { _store.clear(); }
+
+  // ---- Interpolation: GSL aborts the program on an X' outside X, or an X that does not increase
+
+  void interpolation_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<bool>("periodic");
+    QTest::newRow("linear") << "Interpolation Linear Spline" << false;
+    QTest::newRow("polynomial") << "Interpolation Polynomial Spline" << false;
+    QTest::newRow("cubic") << "Interpolation Cubic Spline Spline" << false;
+    QTest::newRow("akima") << "Interpolation Akima Spline" << false;
+    QTest::newRow("cubic periodic") << "Interpolation Cubic Spline Periodic Spline" << true;
+    QTest::newRow("akima periodic") << "Interpolation Akima Periodic Spline" << true;
+  }
+
+  void interpolation() {
+    QFETCH(QString, name);
+    QFETCH(bool, periodic);
+    REQUIRE_PLUGIN(p, name);
+
+    // One period, 8, of a wave, starting at 1.
+    const Values x{1, 2, 3, 4, 5, 6, 7, 8, 9};
+    const Values y{0, 1, 2, 1, 0, -1, -2, -1, 0};
+    p->setInputVector("Vector X In", makeVector(x));
+    p->setInputVector("Vector Y In", makeVector(y));
+    VectorPtr out = p->outputVector("Y Interpolated");
+
+    // In range, including both ends.
+    p->setInputVector("Vector X' In", makeVector({1, 3, 6.5, 8, 9}));
+    update(p);
+    Values v = valuesOf(out);
+    QCOMPARE(v.size(), 5);
+    compare({v[0], v[1], v[3], v[4]}, {0, 2, -1, 0});
+    QVERIFY(v[2] < -1 && v[2] > -2);
+    const double inside = v[2];
+
+    // Outside, and not numbers.
+    p->setInputVector("Vector X' In", makeVector({0, 0.999, NaN, 6.5, Inf, 9.001, 11, -Inf, 14.5, -17.5}));
+    update(p);
+    QVERIFY(p->errorMessage().isEmpty());
+    v = valuesOf(out);
+    QCOMPARE(v.size(), 10);
+    if (periodic) {
+      const double before = v[1];
+      const double after = v[5];
+      QVERIFY(before < 0 && before > -0.01);
+      QVERIFY(after > 0 && after < 0.01);
+      compare(v, {-1, before, NaN, inside, NaN, after, 2, NaN, inside, inside});
+    } else {
+      compare(v, {NaN, NaN, NaN, inside, NaN, NaN, NaN, NaN, NaN, NaN});
+    }
+  }
+
+  void interpolationBadX_data() { interpolation_data(); }
+
+  void interpolationBadX() {
+    QFETCH(QString, name);
+    REQUIRE_PLUGIN(p, name);
+    p->setInputVector("Vector Y In", makeVector({0, 1, 2, 1, 0, 1, 0}));
+    p->setInputVector("Vector X' In", makeVector({1.5, 2.5}));
+
+    const QList<Values> bad{{0, 1, 3, 2, 4, 5, 6}, {0, 1, 1, 2, 3, 4, 5}, {6, 5, 4, 3, 2, 1, 0},
+                            {NaN, 1, 2, 3, 4, 5, 6}, {-Inf, 1, 2, 3, 4, 5, 6}, {0, 1, 2, 3, 4, 5, Inf},
+                            {NaN, NaN, NaN, NaN, NaN, NaN, NaN}, {1}};
+    for (const Values &x : bad) {
+      p->setInputVector("Vector X In", makeVector(x));
+      update(p);
+      QVERIFY(!p->errorMessage().isEmpty());
+    }
+
+    p->setInputVector("Vector X In", makeVector({0, 1, 2, 3, 4, 5, 6}));
+    update(p);
+    QVERIFY(p->errorMessage().isEmpty());
+    QCOMPARE(p->outputVector("Y Interpolated")->length(), 2);
+  }
+};
+
+int main(int argc, char **argv) {
+  QTemporaryDir settings;
+  isolateTestSettings(settings.path());
+  QApplication application(argc, argv);
+  TestNumericalPlugins test;
+  return QTest::qExec(&test, argc, argv);
+}
+
+#include "testnumericalplugins.moc"

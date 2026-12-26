@@ -15,69 +15,90 @@
 #ifndef INTERPOLATIONS_H
 #define INTERPOLATIONS_H
 
+#include <cmath>
+#include <limits>
+
+#include <QObject>
+
 #include <vector.h>
 
-bool interpolate(Kst::VectorPtr xVector,
-                 Kst::VectorPtr yVector,
-                 Kst::VectorPtr x1Vector,
-                 Kst::VectorPtr yOutVector,
-                 const gsl_interp_type* pType) {
+// Interpolates y(x) at each x1.  Returns false, with the reason in errorString, if x and y can't be
+// interpolated.
+//
+// Outside the range of x, a periodic interpolation continues with the same period (that of x: from
+// its first to its last sample).  The others have nothing to go by there, so they give NaN, as does
+// an x1 that is not a number.
+//
+// GSL's default error handler aborts the program, so everything GSL would object to is caught here.
+static bool interpolate(Kst::VectorPtr xVector,
+                        Kst::VectorPtr yVector,
+                        Kst::VectorPtr x1Vector,
+                        Kst::VectorPtr yOutVector,
+                        const gsl_interp_type* pType,
+                        QString& errorString) {
 
-  gsl_interp_accel *pAccel = NULL;
-  gsl_interp *pInterp = NULL;
-  gsl_spline *pSpline = NULL;
-  int iLengthData;
-  int iLengthInterp;
-  bool bReturn = false;
-  double* pResult[1];
+  const int iLengthData = qMin(xVector->length(), yVector->length());
+  const int iLengthInterp = x1Vector->length();
 
-  iLengthData = xVector->length();
-  if (yVector->length() < iLengthData) {
-    iLengthData = yVector->length();
+  if (iLengthInterp < 1) {
+    errorString = QObject::tr("Error:  Input Vector X' invalid size");
+    return false;
+  }
+  if (iLengthData < 1 || (unsigned int)iLengthData <= gsl_interp_type_min_size(pType)) {
+    errorString = QObject::tr("Error:  Not enough points in Input Vectors X and Y");
+    return false;
   }
 
-  iLengthInterp = x1Vector->length();
-  if (iLengthInterp > 0) {
-    if (yOutVector->length() != iLengthInterp) {
-      yOutVector->resize(iLengthInterp, true);
-      pResult[0] = (double*)realloc( yOutVector->raw_V_ptr(), iLengthInterp * sizeof( double ) );
-    } else {
-      pResult[0] = yOutVector->raw_V_ptr();
-    }
+  double const *pX = xVector->noNanValue();
+  double const *pY = yVector->noNanValue();
+  double const *pX1 = x1Vector->value();  // a NaN here is not interpolated over
+  const double dXMin = pX[0];
+  const double dXMax = pX[iLengthData-1];
 
-    if (pResult[0] != NULL) {
+  bool bIncreasing = std::isfinite(dXMin) && std::isfinite(dXMax);
+  for (int i = 1; i < iLengthData && bIncreasing; ++i) {
+    bIncreasing = pX[i] > pX[i-1];
+  }
+  if (!bIncreasing) {
+    errorString = QObject::tr("Error:  Input Vector X must increase from each sample to the next");
+    return false;
+  }
 
-      for (int i = 0; i < iLengthInterp; ++i) {
-        yOutVector->raw_V_ptr()[i] = pResult[0][i];
-      }
+  if (!yOutVector->resize(iLengthInterp, true)) {
+    errorString = QObject::tr("Error:  Out of memory");
+    return false;
+  }
 
-      pInterp = gsl_interp_alloc( pType, iLengthData );
-      if (pInterp != NULL) {
-        //
-        // check that we have enough data points...
-        //
-        if ((unsigned int)iLengthData > gsl_interp_min_size( pInterp )) {
-          pAccel  = gsl_interp_accel_alloc( );
-          if (pAccel != NULL) {
-            pSpline = gsl_spline_alloc( pType, iLengthData );
-            if (pSpline != NULL) {
-              if (!gsl_spline_init( pSpline, xVector->noNanValue(), yVector->noNanValue(), iLengthData )) {
-                double const *xV1 = x1Vector->noNanValue();
-                double *yVout = yOutVector->raw_V_ptr();
-                for( int i=0; i<iLengthInterp; i++) {
-                  yVout[i] = gsl_spline_eval( pSpline, xV1[i], pAccel );
-                }
+  bool bReturn = false;
+  gsl_interp_accel *pAccel = gsl_interp_accel_alloc();
+  gsl_spline *pSpline = gsl_spline_alloc(pType, iLengthData);
+  if (pAccel && pSpline && !gsl_spline_init(pSpline, pX, pY, iLengthData)) {
+    const bool bPeriodic = pType == gsl_interp_cspline_periodic || pType == gsl_interp_akima_periodic;
+    const double dPeriod = dXMax - dXMin;
+    double *pYOut = yOutVector->raw_V_ptr();
 
-                bReturn = true;
-              }
-              gsl_spline_free( pSpline );
-            }
-            gsl_interp_accel_free( pAccel );
-          }
+    for (int i = 0; i < iLengthInterp; ++i) {
+      double dX = pX1[i];
+      if (bPeriodic && std::isfinite(dX) && (dX < dXMin || dX > dXMax)) {
+        dX = std::fmod(dX - dXMin, dPeriod);
+        if (dX < 0.0) {
+          dX += dPeriod;
         }
-        gsl_interp_free( pInterp );
+        dX = qBound(dXMin, dXMin + dX, dXMax);  // rounding must not leave the range
+      }
+      if (dX >= dXMin && dX <= dXMax) {  // false for NaN
+        pYOut[i] = gsl_spline_eval(pSpline, dX, pAccel);
+      } else {
+        pYOut[i] = std::numeric_limits<double>::quiet_NaN();
       }
     }
+    bReturn = true;
+  }
+  if (pSpline) {
+    gsl_spline_free(pSpline);
+  }
+  if (pAccel) {
+    gsl_interp_accel_free(pAccel);
   }
 
   return bReturn;
