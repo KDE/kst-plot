@@ -199,6 +199,7 @@ bool DeconvolveSource::algorithm() {
     // (sample iResponseMidpoint is time zero; with an odd number of points there is one more
     // from there on than before it)
     //
+    memset( pdResponse, 0, iLength * sizeof( double ) );
     for (int i = 0; i < response->length() - iResponseMidpoint; i++) {
       pdResponse[i] = response->noNanValue()[iResponseMidpoint+i];
     }
