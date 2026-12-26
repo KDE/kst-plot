@@ -149,21 +149,23 @@ void FilterFitTab::pluginChanged(const QString &plugin) {
   }
   _layout->addWidget(_configWidget, 0, 0);
   _layout->activate();
+
+  emit pluginSelected(plugin);
 }
 
 
 FilterFitDialog::FilterFitDialog(QString& pluginName, ObjectPtr dataObject, QWidget *parent)
   : DataDialog(dataObject, parent), _vectorX(0), _vectorY(0) {
 
-  QString title;
-  if (editMode() == Edit)
-    title = tr("Edit %1 Plugin", "Arg1 is a plugin").arg(pluginName);
-  else
-    title = tr("New %1 Plugin", "Arg1 is a plugin").arg(pluginName);
-  setWindowTitle(title);
-
   _filterFitTab = new FilterFitTab(pluginName, this);
   addDataTab(_filterFitTab);
+
+  if (editMode() == Edit) {
+    setWindowTitle(tr("Edit %1 Plugin", "Arg1 is a plugin").arg(pluginName));
+  } else {
+    setNewTitle(pluginName);
+    connect(_filterFitTab, &FilterFitTab::pluginSelected, this, &FilterFitDialog::setNewTitle);
+  }
 
   if (dataObject) {
     _filterFitTab->configWidget()->setupFromObject(dataObject);
@@ -175,6 +177,11 @@ FilterFitDialog::FilterFitDialog(QString& pluginName, ObjectPtr dataObject, QWid
 
 
 FilterFitDialog::~FilterFitDialog() {
+}
+
+
+void FilterFitDialog::setNewTitle(const QString &pluginName) {
+  setWindowTitle(tr("New %1 Plugin", "Arg1 is a plugin").arg(pluginName));
 }
 
 

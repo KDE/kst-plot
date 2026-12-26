@@ -18,6 +18,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QLabel>
@@ -34,6 +35,7 @@
 #include "curvedialog.h"
 #include "dialoglauncher.h"
 #include "document.h"
+#include "filterfitdialog.h"
 #include "generatedvector.h"
 #include "mainwindow.h"
 #include "objectstore.h"
@@ -332,6 +334,24 @@ private Q_SLOTS:
     GeneratedVectorPtr made = store()->getObjects<GeneratedVector>().last();
     // The selector is told, and selects the new vector.
     QTRY_COMPARE(selector->selectedVector().data(), static_cast<Vector *>(made.data()));
+  }
+
+  // ---- The title of a new filter or fit names the plugin that is selected now
+
+  void newFilterTitleFollowsThePlugin() {
+    if (DataObject::filterPluginList().size() < 2) {
+      QSKIP("filter plugins not built");
+    }
+    const QString first = DataObject::filterPluginList().first();
+    const QString last = DataObject::filterPluginList().last();
+    DialogLauncher::self()->showBasicPluginDialog(first);
+    QList<FilterFitDialog *> dialogs = visibleDialogs<FilterFitDialog>();
+    QCOMPARE(dialogs.size(), 1);
+    QCOMPARE(dialogs.first()->windowTitle(), QString("New %1 Plugin").arg(first));
+    QComboBox *combo = dialogs.first()->findChild<QComboBox *>("_pluginCombo");
+    QVERIFY(combo);
+    combo->setCurrentText(last);
+    QCOMPARE(dialogs.first()->windowTitle(), QString("New %1 Plugin").arg(last));
   }
 };
 

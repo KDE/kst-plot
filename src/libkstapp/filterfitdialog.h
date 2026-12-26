@@ -50,6 +50,9 @@ class FilterFitTab : public DataTab, Ui::FilterFitTab {
   public Q_SLOTS:
     void pluginChanged(const QString&);
 
+  Q_SIGNALS:
+    void pluginSelected(const QString &pluginName);
+
   private:
     DataObjectConfigWidget* _configWidget;
     QGridLayout* _layout;
@@ -77,6 +80,7 @@ class FilterFitDialog : public DataDialog {
 
   private:
     void configureTab();
+    void setNewTitle(const QString &pluginName);
     FilterFitTab *_filterFitTab;
     VectorPtr _vectorX;
     VectorPtr _vectorY;
