@@ -223,9 +223,9 @@ bool kstfit_nonlinear(
               }
               for( j=0; j<NUM_PARAMS; j++ ) {
                 if ((i<n_params) && (j<n_params)) {
-                  vectorOutYCovariance->raw_V_ptr()[(i*n_params)+j] = gsl_matrix_get( pMatrixCovariance, i, j );
+                  vectorOutYCovariance->raw_V_ptr()[(i*NUM_PARAMS)+j] = gsl_matrix_get( pMatrixCovariance, i, j );
                 } else {
-                  vectorOutYCovariance->raw_V_ptr()[(i*n_params)+j] = 0.0;
+                  vectorOutYCovariance->raw_V_ptr()[(i*NUM_PARAMS)+j] = 0.0;
                 }
               }
             }

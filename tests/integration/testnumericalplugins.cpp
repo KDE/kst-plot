@@ -451,6 +451,41 @@ private Q_SLOTS:
     compare(valuesOf(p->outputVector("Parameters Vector")), parameters, 0.1);
   }
 
+  // The covariance matrix is stored row by row with a row for each parameter, fixed ones too.  With
+  // weights of 1 the weighted fit gives the same.
+  void nonlinearCovariance_data() { nonlinearFit_data(); }
+
+  void nonlinearCovariance() {
+    QFETCH(QString, name);
+    QFETCH(Values, parameters);
+    const Values x = fitX(name);
+    const Values y = fitY(name, x, parameters, Values(x.size(), 0.1));
+    QList<Values> covariances;
+    for (const QString &type : {QString(" Fit"), QString(" Weighted Fit")}) {
+      REQUIRE_PLUGIN(p, name + type);
+      p->setInputVector("X Vector", makeVector(x));
+      p->setInputVector("Y Vector", makeVector(y));
+      if (p->inputVectorList().contains("Weights Vector")) {
+        p->setInputVector("Weights Vector", makeVector(Values(x.size(), 1)));
+      }
+      if (p->inputScalarList().contains("Offset")) {
+        p->setInputScalar("Offset", makeScalar(0));
+      }
+      update(p);
+      covariances << valuesOf(p->outputVector("Covariance"));
+    }
+    const Values &c = covariances[0];
+    QCOMPARE(c.size(), 16);
+    const int free = freeParameters(name);
+    for (int i = 0; i < 4; ++i) {
+      for (int j = 0; j < 4; ++j) {
+        QCOMPARE(c[4 * i + j], c[4 * j + i]);
+        QCOMPARE(c[4 * i + j] == 0, i >= free || j >= free);
+      }
+    }
+    compare(c, covariances[1], 1e-4);
+  }
+
   void nonlinearWeightedFit_data() { nonlinearFit_data(); }
 
   // Weights are 1/sigma^2, as in the linear fits: with the right ones chi^2/nu is about 1.
