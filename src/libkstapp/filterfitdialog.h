@@ -46,6 +46,8 @@ class FilterFitTab : public DataTab, Ui::FilterFitTab {
     void lockVectors();
 
     QString pluginName();
+    // The object exists: it can't become another plugin.
+    void lockPlugin();
 
   public Q_SLOTS:
     void pluginChanged(const QString&);

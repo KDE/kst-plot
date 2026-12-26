@@ -117,6 +117,12 @@ QString FilterFitTab::pluginName() {
 }
 
 
+void FilterFitTab::lockPlugin() {
+  _pluginCombo->setEnabled(false);
+  _pluginCombo->setToolTip(tr("An existing filter or fit cannot be changed to another. Create a new one instead."));
+}
+
+
 void FilterFitTab::pluginChanged(const QString &plugin) {
   if (plugin != _pluginCombo->currentText()) {
     _pluginCombo->setCurrentIndex(_pluginCombo->findText(plugin));
@@ -162,6 +168,7 @@ FilterFitDialog::FilterFitDialog(QString& pluginName, ObjectPtr dataObject, QWid
 
   if (editMode() == Edit) {
     setWindowTitle(tr("Edit %1 Plugin", "Arg1 is a plugin").arg(pluginName));
+    _filterFitTab->lockPlugin();
   } else {
     setNewTitle(pluginName);
     connect(_filterFitTab, &FilterFitTab::pluginSelected, this, &FilterFitDialog::setNewTitle);
@@ -309,6 +316,7 @@ ObjectPtr FilterFitDialog::createNewDataObject() {
   }
 
   _filterFitTab->configWidget()->save();
+  _filterFitTab->lockPlugin(); // after Apply, the dialog edits this object
 
   return dataObject;
 }

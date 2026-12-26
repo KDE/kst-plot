@@ -30,6 +30,7 @@
 #include <QtTest>
 
 #include "application.h"
+#include "basicplugin.h"
 #include "colorbutton.h"
 #include "curve.h"
 #include "curvedialog.h"
@@ -352,6 +353,32 @@ private Q_SLOTS:
     QVERIFY(combo);
     combo->setCurrentText(last);
     QCOMPARE(dialogs.first()->windowTitle(), QString("New %1 Plugin").arg(last));
+    QVERIFY(combo->isEnabled());
+    dialogs.first()->close();
+  }
+
+  // An existing filter or fit cannot become another plugin: its settings would go to the wrong type.
+  void pluginIsFixedWhenEditing() {
+    const QString name = DataObject::filterPluginList().first();
+    std::unique_ptr<DataObjectConfigWidget> config(DataObject::pluginWidget(name));
+    config->setObjectStore(store());
+    BasicPluginPtr filter = kst_cast<BasicPlugin>(DataObject::createPlugin(name, store(), config.get()));
+    QVERIFY(filter);
+    for (const QString &input : filter->inputVectorList()) {
+      GeneratedVectorPtr g = store()->createObject<GeneratedVector>();
+      g->changeRange(0, 1, 100);
+      VectorPtr v = g;
+      filter->setInputVector(input, v);
+    }
+    DialogLauncher::self()->showObjectDialog(filter);
+    QList<FilterFitDialog *> dialogs = visibleDialogs<FilterFitDialog>();
+    QCOMPARE(dialogs.size(), 1);
+    QComboBox *combo = dialogs.first()->findChild<QComboBox *>("_pluginCombo");
+    QVERIFY(combo);
+    QCOMPARE(combo->currentText(), name);
+    QVERIFY(!combo->isEnabled());
+    dialogs.first()->close();
+    store()->removeObject(filter);
   }
 };
 
