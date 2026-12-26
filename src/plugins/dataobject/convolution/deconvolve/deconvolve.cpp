@@ -196,20 +196,14 @@ bool DeconvolveSource::algorithm() {
   if (pdResponse != NULL && pdConvolve != NULL) {
     //
     // sort the response function into wrap-around order...
+    // (sample iResponseMidpoint is time zero; with an odd number of points there is one more
+    // from there on than before it)
     //
-    memset( pdResponse, 0, iLength * sizeof( double ) );
-
-    for ( int i=0; i < iResponseMidpoint; i++) {
-      pdResponse[i]                           = response->noNanValue()[iResponseMidpoint+i];
-      pdResponse[iLength-iResponseMidpoint+i] = response->noNanValue()[i];
+    for (int i = 0; i < response->length() - iResponseMidpoint; i++) {
+      pdResponse[i] = response->noNanValue()[iResponseMidpoint+i];
     }
-
-    //
-    // handle the case where the response function has an odd number of points...
-    //
-    if (iResponseMidpoint % 2 == 1) {
-      pdResponse[iResponseMidpoint]           = response->noNanValue()[response->length()];
-
+    for (int i = 0; i < iResponseMidpoint; i++) {
+      pdResponse[iLength-iResponseMidpoint+i] = response->noNanValue()[i];
     }
 
     //

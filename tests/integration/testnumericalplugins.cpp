@@ -237,6 +237,80 @@ private Q_SLOTS:
     update(p);
     compare(valuesOf(p->outputVector("Auto-Correlated")), {26, 40, 55, 40, 26});
   }
+
+  void convolution_data() {
+    QTest::addColumn<int>("response");
+    QTest::addColumn<int>("data");
+    // 60 + 4 fills the transform of 64 samples exactly
+    for (int n : {60, 100}) {
+      for (int m = 1; m <= 9; ++m) {
+        QTest::newRow(qPrintable(QString("%1 in %2").arg(m).arg(n))) << m << n;
+      }
+    }
+    QTest::newRow("same length") << 33 << 33;
+  }
+
+  void convolution() {
+    QFETCH(int, response);
+    QFETCH(int, data);
+    REQUIRE_PLUGIN(p, "Convolve");
+    const Values d = noise(data, 3);
+    const Values r = noise(response, 4);
+    p->setInputVector("Vector One In", makeVector(d));
+    p->setInputVector("Vector Two In", makeVector(r));
+    update(p);
+    compare(valuesOf(p->outputVector("Vector Out")), convolved(d, r));
+  }
+
+  void deconvolution_data() {
+    QTest::addColumn<Values>("response");
+    QTest::newRow("1") << Values{2};
+    QTest::newRow("2") << Values{0.3, 1};
+    QTest::newRow("3") << Values{0.2, 1, 0.3};
+    QTest::newRow("4") << Values{0.1, 0.2, 1, 0.3};
+    QTest::newRow("5") << Values{0.1, 0.2, 1, 0.3, 0.15};
+    QTest::newRow("6") << Values{0.1, 0.05, 0.2, 1, 0.3, 0.1};
+    QTest::newRow("7") << Values{0.1, 0.05, 0.2, 1, 0.3, 0.1, 0.1};
+  }
+
+  // Deconvolving a convolution gives the data back.
+  void deconvolution() {
+    QFETCH(Values, response);
+    REQUIRE_PLUGIN(p, "Deconvolve");
+    Values d(100, 0.0);
+    const Values middle = noise(60, 5);
+    for (int i = 0; i < middle.size(); ++i) {
+      d[20 + i] = middle[i];
+    }
+    p->setInputVector("Vector One In", makeVector(convolved(d, response)));
+    p->setInputVector("Vector Two In", makeVector(response));
+    update(p);
+    compare(valuesOf(p->outputVector("Vector Out")), d);
+  }
+
+  // A response with no power at a frequency (here at Nyquist) says nothing about the data there.
+  // The rest must still come out, not a vector of NaN.
+  void deconvolutionWithZeroInResponse_data() {
+    QTest::addColumn<Values>("response");
+    QTest::newRow("1 2 1") << Values{1, 2, 1};
+    QTest::newRow("0.1 0.2 0.1") << Values{0.1, 0.2, 0.1};
+    QTest::newRow("1 1") << Values{1, 1};
+  }
+
+  void deconvolutionWithZeroInResponse() {
+    QFETCH(Values, response);
+    REQUIRE_PLUGIN(p, "Deconvolve");
+    // No power at Nyquist in the data either: every pair of samples is equal.
+    Values d(100, 0.0);
+    const Values middle = noise(30, 6);
+    for (int i = 0; i < middle.size(); ++i) {
+      d[20 + 2 * i] = d[21 + 2 * i] = middle[i];
+    }
+    p->setInputVector("Vector One In", makeVector(convolved(d, response)));
+    p->setInputVector("Vector Two In", makeVector(response));
+    update(p);
+    compare(valuesOf(p->outputVector("Vector Out")), d, 1e-6);
+  }
 };
 
 int main(int argc, char **argv) {
