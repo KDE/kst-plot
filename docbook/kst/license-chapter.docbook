@@ -1,5 +1,20 @@
 <chapter id="gnulicense">
-<title>Licensing</title>
+<title>Credits and License</title>
+
+<para>This handbook was written by:</para>
+
+<itemizedlist>
+<listitem><para>Barth Netterfield <email>kst@kde.org</email></para></listitem>
+<listitem><para>Rick Chern</para></listitem>
+<listitem><para>Philip Rodrigues</para></listitem>
+</itemizedlist>
+
+<!-- TRANS:CREDIT_FOR_TRANSLATORS -->
+
+<para>Copyright &#169; 2004&#8211;2026 C. Barth Netterfield</para>
+<para>Copyright &#169; 2004 The University of British Columbia</para>
+
+&FDLNotice;
 
 &underFDL;
 

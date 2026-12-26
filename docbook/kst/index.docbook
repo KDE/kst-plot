@@ -24,39 +24,11 @@
 <bookinfo>
 <title>The &kst; Handbook</title>
 
-<authorgroup>
-<author>
-<firstname>Barth</firstname>
-<othername></othername>
-<surname>Netterfield</surname>
-<affiliation><address><email>kst@kde.org</email></address></affiliation>
-</author>
-<author>
-<firstname>Rick</firstname>
-<othername></othername>
-<surname>Chern</surname>
-</author>
-<author>
-<firstname>Philip</firstname>
-<surname>Rodrigues</surname>
-</author>
-<!-- TRANS:ROLES_OF_TRANSLATORS -->
-</authorgroup>
-
-<copyright>
-<year>2004 - 2026</year>
-<holder>C. Barth Netterfield</holder>
-</copyright>
-<copyright>
-<year>2004</year>
-<holder>The University of British Columbia</holder>
-</copyright>
-
-<!-- Translators: put here the copyright notice of the translation -->
-<!-- Put here the FDL notice.  Read the explanation in fdl-notice.docbook
-     and in the FDL itself on how to use it. -->
+<!-- The authors, copyright holders, translators and the license notice are in
+     license-chapter.docbook. -->
 <legalnotice>
-&FDLNotice;
+<para>&#169; 2004&#8211;2026 C. Barth Netterfield and others. See
+<link linkend="gnulicense">Credits and License</link>.</para>
 </legalnotice>
 
 <!-- Date and version information of the documentation
