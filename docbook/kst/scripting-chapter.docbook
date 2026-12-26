@@ -224,6 +224,14 @@ so that it misses nothing however rarely it checks; the
 <application>pykst</application> manual shows how, including how to watch
 for a condition that holds for some time.
 </para>
+
+<note>
+<para>
+&kst; 3.3 and earlier had event monitors that could log messages to the log
+when a condition was met. Sessions that contain one still open, but it does
+nothing; use a script like the one above instead.
+</para>
+</note>
 </sect1>
 
 <sect1 id="scripting-interaction">
