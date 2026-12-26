@@ -222,9 +222,11 @@ bool ConvolveSource::algorithm() {
       if (gsl_fft_real_radix2_transform( pdConvolve, 1, iLength ) == 0) {
         //
         // multiply the FFTs together...
+        // (in GSL's half-complex order the terms at 0 and iLength/2, the Nyquist
+        // frequency, are real; the others have their imaginary part at iLength-i)
         //
-        for (int i=0; i < iLength/2; i++) {
-          if (i==0 || i==(iLength/2)-1) {
+        for (int i=0; i <= iLength/2; i++) {
+          if (i==0 || i==iLength/2) {
             pdResponse[i] = pdResponse[i] * pdConvolve[i];
           } else {
             dReal = pdResponse[i] * pdConvolve[i] - pdResponse[iLength-i] * pdConvolve[iLength-i];

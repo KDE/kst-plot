@@ -203,9 +203,11 @@ bool CrossCorrelationSource::algorithm() {
       if (gsl_fft_real_radix2_transform( pdArrayTwo, 1, iLength ) == 0) {
         //
         // multiply one FFT by the complex conjugate of the other...
+        // (in GSL's half-complex order the terms at 0 and iLength/2, the Nyquist
+        // frequency, are real; the others have their imaginary part at iLength-i)
         //
-        for (int i=0; i<iLength/2; i++) {
-          if (i==0 || i==(iLength/2)-1) {
+        for (int i=0; i<=iLength/2; i++) {
+          if (i==0 || i==iLength/2) {
             pdArrayOne[i] = pdArrayOne[i] * pdArrayTwo[i];
           } else {
             dReal = pdArrayOne[i] * pdArrayTwo[i] + pdArrayOne[iLength-i] * pdArrayTwo[iLength-i];

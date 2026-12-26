@@ -203,6 +203,40 @@ private Q_SLOTS:
     QVERIFY(p->errorMessage().isEmpty());
     QCOMPARE(p->outputVector("Y Interpolated")->length(), 2);
   }
+
+  // ---- Correlation and convolution, against directly computed sums
+
+  void correlation_data() {
+    QTest::addColumn<int>("n");
+    for (int n : {1, 2, 5, 31, 32, 33, 200}) {
+      QTest::newRow(qPrintable(QString::number(n))) << n;
+    }
+  }
+
+  void correlation() {
+    QFETCH(int, n);
+    REQUIRE_PLUGIN(p, "Auto Correlation");
+    const Values a = noise(n, 1);
+    const Values b = noise(n, 2);
+    p->setInputVector("Vector In", makeVector(a));
+    update(p);
+    compare(valuesOf(p->outputVector("Auto-Correlated")), correlated(a, a));
+    QCOMPARE(p->outputVector("Step Value")->value()[0], double(-(n / 2)));
+
+    BasicPluginPtr c = makePlugin("Cross Correlation");
+    QVERIFY(c);
+    c->setInputVector("Vector One In", makeVector(a));
+    c->setInputVector("Vector Two In", makeVector(b));
+    update(c);
+    compare(valuesOf(c->outputVector("C")), correlated(a, b));
+  }
+
+  void autoCorrelationOfFive() {
+    REQUIRE_PLUGIN(p, "Auto Correlation");
+    p->setInputVector("Vector In", makeVector({1, 2, 3, 4, 5}));
+    update(p);
+    compare(valuesOf(p->outputVector("Auto-Correlated")), {26, 40, 55, 40, 26});
+  }
 };
 
 int main(int argc, char **argv) {

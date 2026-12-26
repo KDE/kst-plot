@@ -182,9 +182,11 @@ bool AutoCorrelationSource::algorithm() {
     if (gsl_fft_real_radix2_transform( pdArrayOne, 1, iLength ) == 0) {
       //
       // multiply the FFT by its complex conjugate...
+      // (in GSL's half-complex order the terms at 0 and iLength/2, the Nyquist
+      // frequency, are real; the others have their imaginary part at iLength-i)
       //
-      for (int i=0; i<iLength/2; i++) {
-        if (i==0 || i==(iLength/2)-1) {
+      for (int i=0; i<=iLength/2; i++) {
+        if (i==0 || i==iLength/2) {
           pdArrayOne[i] *= pdArrayOne[i];
         } else {
           dReal = pdArrayOne[i] * pdArrayOne[i] + pdArrayOne[iLength-i] * pdArrayOne[iLength-i];

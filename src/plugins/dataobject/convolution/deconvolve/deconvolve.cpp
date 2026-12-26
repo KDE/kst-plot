@@ -17,6 +17,7 @@
 #include "objectstore.h"
 #include "ui_deconvolveconfig.h"
 
+#include <math.h>
 #include <gsl/gsl_fft_real.h>
 #include <gsl/gsl_fft_halfcomplex.h>
 
@@ -224,17 +225,34 @@ bool DeconvolveSource::algorithm() {
       if (gsl_fft_real_radix2_transform( pdConvolve, 1, iLength ) == 0) {
         //
         // divide one FFT by the other...
+        // (in GSL's half-complex order the terms at 0 and iLength/2, the Nyquist
+        // frequency, are real; the others have their imaginary part at iLength-i)
         //
-        for ( int i=0; i < iLength/2; i++) {
-          if (i==0 || i==(iLength/2)-1) {
-            pdResponse[i] = pdConvolve[i] / pdResponse[i];
+        // Where the response has no power (a response of 1, 2, 1 has none at the Nyquist
+        // frequency) nothing is known about the original: leave that frequency out, rather
+        // than divide by zero, which would make the whole result NaN.
+        //
+        double dTiny = 0.0;
+        for (int i = 0; i < response->length(); i++) {
+          dTiny += fabs(response->noNanValue()[i]);
+        }
+        dTiny *= 1.0e-12;
+
+        for ( int i=0; i <= iLength/2; i++) {
+          if (i==0 || i==iLength/2) {
+            pdResponse[i] = fabs(pdResponse[i]) < dTiny ? 0.0 : pdConvolve[i] / pdResponse[i];
           } else {
             dSize = ( pdResponse[i] * pdResponse[i] ) + ( pdResponse[iLength-i] * pdResponse[iLength-i] );
 
             dReal  = pdResponse[i] * pdConvolve[i] + pdResponse[iLength-i] * pdConvolve[iLength-i];
             dImag  = pdResponse[i] * pdConvolve[iLength-i] - pdResponse[iLength-i] * pdConvolve[i];
-            dReal /= dSize;
-            dImag /= dSize;
+            if (dSize < dTiny * dTiny) {
+              dReal = 0.0;
+              dImag = 0.0;
+            } else {
+              dReal /= dSize;
+              dImag /= dSize;
+            }
 
             pdResponse[i]         = dReal;
             pdResponse[iLength-i] = dImag;
