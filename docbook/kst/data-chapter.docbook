@@ -1019,12 +1019,11 @@ The constants are <literal>PI</literal> and <literal>e</literal>.
 Comparisons are useful for selecting data. <literal>x*(x&gt;0)</literal>, for
 example, replaces the negative values of <literal>x</literal> with 0.
 </para>
-<warning>
 <para>
-Check the spelling of functions. &kst; does not report a function that it does
-not know, and the result is then 0.
+&kst; does not accept an equation with a function or name that it does not
+know. A session saved by an older version may contain one: its value is then
+not a number, so nothing is plotted, and the log says what is wrong.
 </para>
-</warning>
 </sect3>
 
 
@@ -1356,9 +1355,8 @@ The same parameters as a vector, and their covariance matrix, row by row.
 </variablelist>
 <para>
 A <emphasis>weighted</emphasis> fit also takes a vector of weights, one for
-each sample, so that uncertain samples count for less. Not all of the fits use
-the weights in the same way: see <link linkend="fitplugins">About the
-Fits</link>.
+each sample, so that uncertain samples count for less. See <link
+linkend="fitplugins">About the Fits</link>.
 </para>
 </sect2>
 

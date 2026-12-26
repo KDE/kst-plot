@@ -139,32 +139,22 @@ A measure of the misfit; see below.
 </variablelist>
 <para>
 The names of the weighted fits contain <emphasis>Weighted</emphasis>. They
-also take a vector of weights, one for each sample. What to use as the weight
-depends on the fit, if σ is the uncertainty of a sample:
+also take a vector of weights, one for each sample. Use 1/σ², where σ is the
+uncertainty of the sample. A sample with a weight of 0 does not count.
 </para>
-<informaltable>
-<tgroup cols="3">
-<thead>
-<row>
-<entry>Fits</entry>
-<entry>Weight</entry>
-<entry><literal>chi^2/nu</literal></entry>
-</row>
-</thead>
-<tbody>
-<row>
-<entry>Linear, gradient, polynomial and sinusoid</entry>
-<entry>1/σ²</entry>
-<entry>Chi squared per degree of freedom. It is close to 1 for a good fit with the right weights.</entry>
-</row>
-<row>
-<entry>Exponential, Gaussian and Lorentzian</entry>
-<entry>1/σ</entry>
-<entry>The square root of the sum of the squares of the weighted residuals. It is <emphasis>not</emphasis> divided by the number of degrees of freedom.</entry>
-</row>
-</tbody>
-</tgroup>
-</informaltable>
+<para>
+<literal>chi^2/nu</literal> is chi squared per degree of freedom: the sum of
+the squares of the residuals, each multiplied by its weight, divided by the
+number of samples less the number of fitted parameters. It is close to 1 for a
+good fit with the right weights.
+</para>
+<note>
+<para>
+Up to &kst; 3.3, the exponential, Gaussian and Lorentzian weighted fits took
+weights of 1/σ, and the <literal>chi^2/nu</literal> of these fits, weighted or
+not, was the square root of chi squared.
+</para>
+</note>
 <para>
 In the unweighted fits, every weight is 1. You can make the weights with an
 <link linkend="equations">equation</link>, such as <literal>1/[Error
@@ -312,7 +302,7 @@ Fits y = A exp((x - X_o)/τ) + C. τ is negative when the curve decays.
 <title>Exponential Weighted Fit</title>
 <para>
 The <link linkend="plugin-kstfit_exponential_unweighted">exponential
-fit</link>, with weights of 1/σ.
+fit</link>, with weights of 1/σ².
 </para>
 </sect2>
 
@@ -349,7 +339,7 @@ offset, and give its value.
 <title>Gaussian Weighted Fit</title>
 <para>
 The <link linkend="plugin-kstfit_gaussian_unweighted">Gaussian fit</link>,
-with weights equal to one over the uncertainty of each sample.
+with weights of 1/σ².
 </para>
 </sect2>
 
@@ -376,23 +366,8 @@ Width</literal> (h) and <literal>Offset</literal> (C).
 <sect2 id="plugin-kstfit_lorentzian_weighted">
 <title>Lorentzian Weighted Fit</title>
 <para>
-Fits a Lorentzian with weights of 1/σ. It uses a different form from the
-unweighted fit, with no offset: y = (S/π)(w/2)/((x - m)² + (w/2)²). S is the
-area under the peak, and w is its full width at half its height.
-</para>
-<variablelist>
-<varlistentry>
-<term>Parameters</term>
-<listitem>
-<para>
-<literal>Mean</literal> (m), <literal>Half-width</literal> (w, which is in
-fact the full width) and <literal>Scale</literal> (S).
-</para>
-</listitem>
-</varlistentry>
-</variablelist>
-<para>
-If the data have a background, subtract it first.
+The <link linkend="plugin-kstfit_lorentzian_unweighted">Lorentzian fit</link>,
+with weights of 1/σ².
 </para>
 </sect2>
 

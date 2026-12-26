@@ -1,0 +1,30 @@
+# Notes for the next release
+
+Changes since 3.3.0 that users must know about, for the release page and the web site's news
+(`release.md`, step 10). Add to it with the change; empty it after the release.
+
+## Changed results
+
+- **Weighted exponential, Gaussian and Lorentzian fits: weights are now 1/σ²**, as in the other
+  weighted fits. They were taken as 1/σ, which was wrong. Existing sessions and scripts that use
+  weights of 1/σ must square them.
+- **`chi^2/nu` of the exponential, Gaussian and Lorentzian fits**, weighted or not, is now chi
+  squared per degree of freedom, about 1 for a good fit with the right weights. It was the square
+  root of chi squared.
+- **The weighted Lorentzian fit works.** It nearly always failed. It now fits the same function as
+  the unweighted one, with an offset. Its parameters are `Amplitude`, `x_o`, `Half Width` and
+  `Offset`, instead of `Mean`, `Half-width` (which was the full width) and `Scale`.
+- **Equations with an unknown function or name, or the wrong number of arguments**: a script that
+  makes one now gets an error. Before, the unknown part was silently 0. Sessions with such an
+  equation still open; its value is NaN, and the log says what is wrong. An event monitor with
+  such an expression finds no matches.
+- **Sinusoid fits with harmonics**: the parameters of the harmonics now have names of their own.
+- **Auto and cross correlation, convolve and deconvolve** treated the highest frequency wrongly, so
+  all their results were slightly off. Convolve and deconvolve also dropped or repeated the last
+  sample of responses of some lengths.
+
+## Fixes
+
+- Interpolation plugins no longer crash when X' goes outside the range of X; the result there is NaN.
+- The shortcuts of Back and Forward 1/5th Screen are no longer swapped.
+- The dialogs for new filters and fits show the name of the selected plugin.

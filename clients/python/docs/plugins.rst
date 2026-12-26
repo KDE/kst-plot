@@ -75,7 +75,7 @@ Every fit is a :class:`~pykst.Fit`, with ``x``, ``y`` and these outputs:
 * ``reduced_chi2``: χ²/ν, a scalar.
 
 Weighted fits (``gaussian_weighted_fit``, ...) are types of their own, with
-a ``weights`` input. ``parameter_names`` is empty until kst has computed the
+a ``weights`` input: 1/σ², where σ is the uncertainty of each sample. ``parameter_names`` is empty until kst has computed the
 fit.
 
 Filters (:class:`~pykst.Filter`) have ``vector`` and ``output``.

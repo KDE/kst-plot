@@ -249,6 +249,7 @@ In a fresh `ubuntu:noble` container, or on a machine that uses the PPA:
 - **invent:** https://invent.kde.org/graphics/kst-plot/-/releases, *New release*, tag `3.4.0`.
   The notes are Markdown. Start with what matters most to users, and list what they must know
   before upgrading: changed results, scripts to rewrite, plugins to rebuild. Mention the clients.
+  `next_release_notes.md` has notes written along with the changes; empty it after the release.
 - **Email:** a short summary with a link to the release page, to kst@kde.org and
   kde-announce-apps@kde.org.
 - **Web site:** in the `kst-plot-kde-org` repository, set the version, add a news item
