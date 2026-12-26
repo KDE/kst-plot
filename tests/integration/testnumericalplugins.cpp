@@ -419,12 +419,7 @@ private Q_SLOTS:
     compare(valuesOf(p->outputVector("Parameters Vector")), parameters, 0.1);
   }
 
-  void nonlinearWeightedFit_data() {
-    QTest::addColumn<QString>("name");
-    QTest::addColumn<Values>("parameters");
-    QTest::newRow("gaussian") << "Gaussian" << Values{5, 1.5, 1, 2};
-    QTest::newRow("exponential") << "Exponential" << Values{3, -2, 1, 0};
-  }
+  void nonlinearWeightedFit_data() { nonlinearFit_data(); }
 
   // Weights are 1/sigma^2, as in the linear fits: with the right ones chi^2/nu is about 1.
   void nonlinearWeightedFit() {
@@ -464,6 +459,9 @@ private Q_SLOTS:
     }
     p->setInputVector("Weights Vector", makeVector(weights));
     update(p);
+    if (name == "Lorentzian") {
+      QCOMPARE(p->parameterNames(), QStringList({"Amplitude", "x_o", "Half Width", "Offset"}));
+    }
     compare({p->outputVector("Covariance")->value()[0] / variance}, {4}, 0.01);
     compare(valuesOf(p->outputVector("Parameters Vector")), parameters, 0.03);
   }
