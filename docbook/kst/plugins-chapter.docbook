@@ -419,8 +419,10 @@ default).
 <listitem>
 <para>
 <literal>Mean</literal> (m), and then a and b, the amounts of cosine and sine.
-The amplitude is √(a² + b²). Each harmonic adds two more parameters, which are
-found only in <literal>Parameters Vector</literal>.
+The amplitude is √(a² + b²). Each harmonic adds two more parameters in the same
+way. They are named after the multiple of the fundamental frequency:
+<literal>cos(2 2PI x/P)</literal> and <literal>-sin(2 2PI x/P)</literal> are
+those of the first harmonic.
 </para>
 </listitem>
 </varlistentry>
@@ -856,7 +858,8 @@ as long as the longer vector.
 Undoes a <link linkend="plugin-convolution">convolution</link> with a known
 response, which is the shorter vector. It divides by the Fourier transform of
 the response, so it greatly magnifies noise at frequencies where the response
-is weak.
+is weak. A frequency at which the response is zero can't be recovered, and is
+left out of the result.
 </para>
 </sect3>
 
@@ -969,14 +972,12 @@ sampling frequency, and the factor K.
 These plugins find the value of a curve, given by the vectors X and Y, at the
 positions in a third vector, X'. X must increase from each sample to the next.
 </para>
-<warning>
 <para>
-Every value in X' must lie between the first and last values of X. In &kst;
-3.3, a value outside that range makes &kst; <emphasis>crash</emphasis>, and
-you lose any changes you have not saved. If you are not sure, remove such
-values first.
+Where X' lies outside the range of X, the output is NaN, which plots leave out.
+The two periodic interpolations repeat the data there instead: the period is
+the distance from the first X to the last. The output is also NaN where X' is
+NaN.
 </para>
-</warning>
 <informaltable>
 <tgroup cols="2">
 <thead>

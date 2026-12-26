@@ -454,7 +454,7 @@ move through the data of the whole tab:
 </row>
 <row>
 <entry><guimenuitem>Back 1/5th Screen</guimenuitem> and <guimenuitem>Forward 1/5th Screen</guimenuitem></entry>
-<entry></entry>
+<entry><keycombo action="simul">&Shift;<keycap>PgUp</keycap></keycombo> and <keycombo action="simul">&Shift;<keycap>PgDn</keycap></keycombo></entry>
 <entry>Move by a fifth of that length.</entry>
 </row>
 <row>
