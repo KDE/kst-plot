@@ -233,7 +233,8 @@ bool kstfit_nonlinear(
             //
             // determine the value of chi^2/nu
             //
-            scalarOutChi->setValue(gsl_blas_dnrm2( pSolver->f ));
+            const double dNorm = gsl_blas_dnrm2( pSolver->f );
+            scalarOutChi->setValue( dNorm * dNorm / (double)( iLength - n_params ) );
 
             bReturn = true;
             

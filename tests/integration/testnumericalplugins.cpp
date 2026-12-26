@@ -49,6 +49,12 @@ VectorPtr makeVector(const Values &values) {
   return v;
 }
 
+ScalarPtr makeScalar(double v) {
+  ScalarPtr s = _store.createObject<Scalar>();
+  s->setValue(v);
+  return s;
+}
+
 Values valuesOf(VectorPtr v) {
   Values r;
   for (int i = 0; i < v->length(); ++i) {
@@ -117,6 +123,38 @@ void compare(const Values &actual, const Values &expected, double tolerance = 1e
     QVERIFY2(same, qPrintable(QString("sample %1: %2, expected %3").arg(i).arg(actual[i], 0, 'g', 12).arg(expected[i], 0, 'g', 12)));
   }
 }
+
+// Data for the nonlinear fits: functions and parameters as in the handbook.
+Values fitX(const QString &name) {
+  Values x;
+  for (int i = 0; i < 200; ++i) {
+    x << (name == "Exponential" ? i / 20.0 : i / 10.0 - 10.0);
+  }
+  return x;
+}
+
+double fitFunction(const QString &name, double x, const Values &p) {
+  if (name == "Gaussian") {
+    return p[0] * std::exp(-(x - p[2]) * (x - p[2]) / (2 * p[1] * p[1])) + p[3];
+  }
+  if (name == "Exponential") {
+    return p[0] * std::exp((x - p[3]) / p[1]) + p[2];
+  }
+  return p[0] / (1 + (x - p[1]) * (x - p[1]) / (p[2] * p[2])) + p[3];
+}
+
+// The function plus noise, uniform between -amplitude and amplitude.
+Values fitY(const QString &name, const Values &x, const Values &p, const Values &amplitude) {
+  const Values n = noise(x.size(), 7);
+  Values y;
+  for (int i = 0; i < x.size(); ++i) {
+    y << fitFunction(name, x[i], p) + amplitude[i] * n[i];
+  }
+  return y;
+}
+
+// The exponential's X_o is fixed.
+int freeParameters(const QString &name) { return name == "Exponential" ? 3 : 4; }
 
 }
 
@@ -335,22 +373,50 @@ private Q_SLOTS:
     if (p->inputVectorList().contains("Weights Vector")) {
       p->setInputVector("Weights Vector", makeVector(w));
     }
-    auto scalar = [](double v) {
-      ScalarPtr s = _store.createObject<Scalar>();
-      s->setValue(v);
-      return s;
-    };
-    p->setInputScalar("Period Scalar", scalar(1));
-    p->setInputScalar("Harmonics Scalar", scalar(0));
+    p->setInputScalar("Period Scalar", makeScalar(1));
+    p->setInputScalar("Harmonics Scalar", makeScalar(0));
     update(p);
     const QStringList fundamental{"Mean", "cos(1 2PI x/P)", "-sin(1 2PI x/P)"};
     QCOMPARE(p->parameterNames(), fundamental);
 
-    p->setInputScalar("Harmonics Scalar", scalar(1));
+    p->setInputScalar("Harmonics Scalar", makeScalar(1));
     update(p);
     QCOMPARE(p->parameterNames(), fundamental + QStringList({"cos(2 2PI x/P)", "-sin(2 2PI x/P)"}));
     compare(valuesOf(p->outputVector("Parameters Vector")), {3, 2, 4, 0.5, 0.25});
     QVERIFY(std::fabs(p->outputScalar("-sin(2 2PI x/P)")->value() - 0.25) < 1e-9);
+  }
+
+  // ---- Nonlinear fits
+
+  void nonlinearFit_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<Values>("parameters");
+    QTest::newRow("gaussian") << "Gaussian" << Values{5, 1.5, 1, 2};
+    QTest::newRow("exponential") << "Exponential" << Values{3, -2, 1, 0};
+    QTest::newRow("lorentzian") << "Lorentzian" << Values{5, 1, 1.5, 2};
+  }
+
+  // The unweighted fits: chi^2/nu is the sum of the squared residuals over the degrees of freedom.
+  void nonlinearFit() {
+    QFETCH(QString, name);
+    QFETCH(Values, parameters);
+    REQUIRE_PLUGIN(p, name + " Fit");
+    if (p->inputScalarList().contains("Offset")) {
+      p->setInputScalar("Offset", makeScalar(0));   // needed even if it isn't used
+    }
+    const Values x = fitX(name);
+    p->setInputVector("X Vector", makeVector(x));
+    p->setInputVector("Y Vector", makeVector(fitY(name, x, parameters, Values(x.size(), 0.1))));
+    update(p);
+    const Values residuals = valuesOf(p->outputVector("Residuals"));
+    double sum = 0;
+    for (double r : residuals) {
+      sum += r * r;
+    }
+    const double chi2 = sum / (x.size() - freeParameters(name));
+    QVERIFY(chi2 > 0.001 && chi2 < 0.01);   // the noise is uniform in +-0.1
+    compare({p->outputScalar("chi^2/nu")->value()}, {chi2}, 1e-9);
+    compare(valuesOf(p->outputVector("Parameters Vector")), parameters, 0.1);
   }
 };
 
