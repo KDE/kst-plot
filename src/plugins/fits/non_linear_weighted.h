@@ -28,7 +28,7 @@ struct data {
   size_t	n;
   const double*	pdX;
   const double* pdY;
-  const double* pdWeight;
+  const double* pdWeight; // square roots of the weights
 };
 
 int n_params = NUM_PARAMS;
@@ -163,6 +163,13 @@ bool kstfit_nonlinear_weighted(
       for( i=0; i<iLength; i++) {
         pInputs[WEIGHTS][i] = interpolate( i, iLength, weightsVector->value(), weightsVector->length() );
       }
+    }
+
+    // The weights are 1/sigma^2, as in the linear fits. The solver minimizes the sum of the squares
+    // of (Y - fit)/sigma, so it needs their square roots. As in the linear fits, a sample with a
+    // weight that is not positive does not count.
+    for( i=0; i<iLength; i++) {
+      pInputs[WEIGHTS][i] = pInputs[WEIGHTS][i] > 0.0 ? sqrt( pInputs[WEIGHTS][i] ) : 0.0;
     }
 
     if( iLength > NUM_PARAMS ) {

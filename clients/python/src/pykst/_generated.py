@@ -2347,7 +2347,7 @@ class ExponentialWeightedFit(Fit):
 
     @property
     def weights(self) -> "Vector":
-        """The weight of each sample of y."""
+        """The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty."""
         return self._get("weights")
 
     @weights.setter
@@ -2518,7 +2518,7 @@ class GaussianWeightedFit(Fit):
 
     @property
     def weights(self) -> "Vector":
-        """The weight of each sample of y."""
+        """The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty."""
         return self._get("weights")
 
     @weights.setter
@@ -2729,7 +2729,7 @@ class GradientWeightedFit(Fit):
 
     @property
     def weights(self) -> "Vector":
-        """The weight of each sample of y."""
+        """The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty."""
         return self._get("weights")
 
     @weights.setter
@@ -3728,7 +3728,7 @@ class LinearWeightedFit(Fit):
 
     @property
     def weights(self) -> "Vector":
-        """The weight of each sample of y."""
+        """The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty."""
         return self._get("weights")
 
     @weights.setter
@@ -3876,7 +3876,7 @@ class LorentzianWeightedFit(Fit):
 
     @property
     def weights(self) -> "Vector":
-        """The weight of each sample of y."""
+        """The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty."""
         return self._get("weights")
 
     @weights.setter
@@ -4797,7 +4797,7 @@ class PolynomialWeightedFit(Fit):
 
     @property
     def weights(self) -> "Vector":
-        """The weight of each sample of y."""
+        """The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty."""
         return self._get("weights")
 
     @weights.setter
@@ -4989,7 +4989,7 @@ class SinusoidWeightedFit(Fit):
 
     @property
     def weights(self) -> "Vector":
-        """The weight of each sample of y."""
+        """The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty."""
         return self._get("weights")
 
     @weights.setter
@@ -6381,7 +6381,8 @@ class Client(_client.Client):
         Args:
             x: Required. The x vector.
             y: Required. The y vector: the data.
-            weights: Required. The weight of each sample of y.
+            weights: Required. The weight of each sample of y: 1/sigma^2, if sigma is its
+                uncertainty.
             name: Descriptive name. Setting it turns automatic naming off; setting "" turns it
                 back on.
             temporary: Owned by this connection: deleted when it closes, never saved; it becomes
@@ -6435,7 +6436,8 @@ class Client(_client.Client):
         Args:
             x: Required. The x vector.
             y: Required. The y vector: the data.
-            weights: Required. The weight of each sample of y.
+            weights: Required. The weight of each sample of y: 1/sigma^2, if sigma is its
+                uncertainty.
             name: Descriptive name. Setting it turns automatic naming off; setting "" turns it
                 back on.
             offset: The offset used when force_offset is set. Default: 0.
@@ -6507,7 +6509,8 @@ class Client(_client.Client):
         Args:
             x: Required. The x vector.
             y: Required. The y vector: the data.
-            weights: Required. The weight of each sample of y.
+            weights: Required. The weight of each sample of y: 1/sigma^2, if sigma is its
+                uncertainty.
             name: Descriptive name. Setting it turns automatic naming off; setting "" turns it
                 back on.
             temporary: Owned by this connection: deleted when it closes, never saved; it becomes
@@ -6854,7 +6857,8 @@ class Client(_client.Client):
         Args:
             x: Required. The x vector.
             y: Required. The y vector: the data.
-            weights: Required. The weight of each sample of y.
+            weights: Required. The weight of each sample of y: 1/sigma^2, if sigma is its
+                uncertainty.
             name: Descriptive name. Setting it turns automatic naming off; setting "" turns it
                 back on.
             temporary: Owned by this connection: deleted when it closes, never saved; it becomes
@@ -6903,7 +6907,8 @@ class Client(_client.Client):
         Args:
             x: Required. The x vector.
             y: Required. The y vector: the data.
-            weights: Required. The weight of each sample of y.
+            weights: Required. The weight of each sample of y: 1/sigma^2, if sigma is its
+                uncertainty.
             name: Descriptive name. Setting it turns automatic naming off; setting "" turns it
                 back on.
             temporary: Owned by this connection: deleted when it closes, never saved; it becomes
@@ -7179,7 +7184,8 @@ class Client(_client.Client):
         Args:
             x: Required. The x vector.
             y: Required. The y vector: the data.
-            weights: Required. The weight of each sample of y.
+            weights: Required. The weight of each sample of y: 1/sigma^2, if sigma is its
+                uncertainty.
             name: Descriptive name. Setting it turns automatic naming off; setting "" turns it
                 back on.
             order: Order of the polynomial. Default: 2.
@@ -7268,7 +7274,8 @@ class Client(_client.Client):
         Args:
             x: Required. The x vector.
             y: Required. The y vector: the data.
-            weights: Required. The weight of each sample of y.
+            weights: Required. The weight of each sample of y: 1/sigma^2, if sigma is its
+                uncertainty.
             name: Descriptive name. Setting it turns automatic naming off; setting "" turns it
                 back on.
             harmonics: Number of harmonics fitted besides the fundamental. Default: 0.

@@ -228,7 +228,7 @@ const QHash<QString, QString> &commonDocs() {
   static const QHash<QString, QString> docs{
     {QStringLiteral("x"), QStringLiteral("The x vector.")},
     {QStringLiteral("y"), QStringLiteral("The y vector: the data.")},
-    {QStringLiteral("weights"), QStringLiteral("The weight of each sample of y.")},
+    {QStringLiteral("weights"), QStringLiteral("The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty.")},
     {QStringLiteral("fit"), QStringLiteral("Output: the fitted function at each sample of x.")},
     {QStringLiteral("residuals"), QStringLiteral("Output: y - fit.")},
     {QStringLiteral("parameters"), QStringLiteral("Output: the fitted parameters, in the order of parameter_names.")},

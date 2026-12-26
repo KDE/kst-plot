@@ -418,6 +418,55 @@ private Q_SLOTS:
     compare({p->outputScalar("chi^2/nu")->value()}, {chi2}, 1e-9);
     compare(valuesOf(p->outputVector("Parameters Vector")), parameters, 0.1);
   }
+
+  void nonlinearWeightedFit_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<Values>("parameters");
+    QTest::newRow("gaussian") << "Gaussian" << Values{5, 1.5, 1, 2};
+    QTest::newRow("exponential") << "Exponential" << Values{3, -2, 1, 0};
+  }
+
+  // Weights are 1/sigma^2, as in the linear fits: with the right ones chi^2/nu is about 1.
+  void nonlinearWeightedFit() {
+    QFETCH(QString, name);
+    QFETCH(Values, parameters);
+    REQUIRE_PLUGIN(p, name + " Weighted Fit");
+    if (p->inputScalarList().contains("Offset")) {
+      p->setInputScalar("Offset", makeScalar(0));   // needed even if it isn't used
+    }
+    const Values x = fitX(name);
+    Values amplitude, weights;
+    for (int i = 0; i < x.size(); ++i) {
+      amplitude << (i % 2 ? 0.02 : 0.2);
+      weights << 3 / (amplitude[i] * amplitude[i]);   // sigma^2 of uniform noise is amplitude^2/3
+    }
+    Values y = fitY(name, x, parameters, amplitude);
+    y[60] += 1;   // not counted
+    weights[60] = 0;
+    p->setInputVector("X Vector", makeVector(x));
+    p->setInputVector("Y Vector", makeVector(y));
+    p->setInputVector("Weights Vector", makeVector(weights));
+    update(p);
+    compare(valuesOf(p->outputVector("Parameters Vector")), parameters, 0.03);
+    const Values residuals = valuesOf(p->outputVector("Residuals"));
+    double sum = 0;
+    for (int i = 0; i < x.size(); ++i) {
+      sum += residuals[i] * residuals[i] * weights[i];
+    }
+    const double chi2 = sum / (x.size() - freeParameters(name));
+    QVERIFY(chi2 > 0.8 && chi2 < 1.2);
+    compare({p->outputScalar("chi^2/nu")->value()}, {chi2}, 1e-6);
+
+    // The variances scale as sigma^2.
+    const double variance = p->outputVector("Covariance")->value()[0];
+    for (double &w : weights) {
+      w /= 4;
+    }
+    p->setInputVector("Weights Vector", makeVector(weights));
+    update(p);
+    compare({p->outputVector("Covariance")->value()[0] / variance}, {4}, 0.01);
+    compare(valuesOf(p->outputVector("Parameters Vector")), parameters, 0.03);
+  }
 };
 
 int main(int argc, char **argv) {

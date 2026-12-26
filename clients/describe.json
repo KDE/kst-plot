@@ -5274,7 +5274,7 @@
     },
     "weights": {
      "access": "rw",
-     "doc": "The weight of each sample of y.",
+     "doc": "The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty.",
      "kst_name": "Weights Vector",
      "required": true,
      "type": {
@@ -6000,7 +6000,7 @@
     },
     "weights": {
      "access": "rw",
-     "doc": "The weight of each sample of y.",
+     "doc": "The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty.",
      "kst_name": "Weights Vector",
      "required": true,
      "type": {
@@ -6614,7 +6614,7 @@
     },
     "weights": {
      "access": "rw",
-     "doc": "The weight of each sample of y.",
+     "doc": "The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty.",
      "kst_name": "Weights Vector",
      "required": true,
      "type": {
@@ -9348,7 +9348,7 @@
     },
     "weights": {
      "access": "rw",
-     "doc": "The weight of each sample of y.",
+     "doc": "The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty.",
      "kst_name": "Weights Vector",
      "required": true,
      "type": {
@@ -9797,7 +9797,7 @@
     },
     "weights": {
      "access": "rw",
-     "doc": "The weight of each sample of y.",
+     "doc": "The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty.",
      "kst_name": "Weights Vector",
      "required": true,
      "type": {
@@ -12004,7 +12004,7 @@
     },
     "weights": {
      "access": "rw",
-     "doc": "The weight of each sample of y.",
+     "doc": "The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty.",
      "kst_name": "Weights Vector",
      "required": true,
      "type": {
@@ -12810,7 +12810,7 @@
     },
     "weights": {
      "access": "rw",
-     "doc": "The weight of each sample of y.",
+     "doc": "The weight of each sample of y: 1/sigma^2, if sigma is its uncertainty.",
      "kst_name": "Weights Vector",
      "required": true,
      "type": {
