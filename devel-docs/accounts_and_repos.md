@@ -43,13 +43,14 @@ Nothing copies invent to `Kst-plot/kst`: push to both.
 
 ## invent.kde.org: websites/kst-plot-kde-org
 
-- https://invent.kde.org/websites/kst-plot-kde-org, default branch `master`: the static HTML of
-  https://kst-plot.kde.org/. Clone it with
+- https://invent.kde.org/websites/kst-plot-kde-org, default branch `master`: the source of
+  https://kst-plot.kde.org/, made with Hugo and KDE's theme, `websites/hugo-kde`. Clone it with
   `git clone git@invent.kde.org:websites/kst-plot-kde-org.git`.
-- `.gitlab-ci.yml` includes KDE's `website-static.yml`: a push to `master` puts the pages online
-  within a minute or so.
-- The menu is copied into every page, so a change to it means editing all of them. The Scripting
-  page is `pykst/index.html`, a name kept so that old links work.
+- `.gitlab-ci.yml` includes KDE's `website-hugo.yml`: a push to `master` builds the site and puts it
+  online within a minute or so.
+- Pages are Markdown, in `content/`. `./preview.sh` shows the site locally; it needs only podman.
+- `README.md` there has the steps for a kst release, and lists the addresses that must keep working:
+  kst's Help opens `/docbook/html/`, and the metainfo file links to three screenshots.
 
 ## GitHub: Kst-plot/kst
 

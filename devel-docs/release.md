@@ -31,6 +31,8 @@ In `CMakeLists.txt`:
     set(kst_version_minor 4)
     set(kst_version_patch 0)
 
+If the handbook changed, set `<date>` and `<releaseinfo>` in `docbook/kst/index.docbook`.
+
 **Clients:** for each client being released:
 
 - pykst: `__version__ = "3.1.0"` in `clients/python/src/pykst/__init__.py`. Check
@@ -40,6 +42,22 @@ In `CMakeLists.txt`:
 
 Pre-releases are written differently: `3.1.0rc1` for pykst (PEP 440), `0.2.0-rc.1` for kstrs
 (semver). The `python3-pykst` package has kst's version, whatever pykst's is.
+
+### Update the app-store entry
+
+Flathub, Discover and other software centers show what is in `src/kst/org.kde.kst.metainfo.xml`,
+including the version. Add the release at the top of `<releases>`:
+
+    <release version="3.4.0" date="2027-02-03">
+      <url type="details">https://kst-plot.kde.org/news/kst-3.4.0/</url>
+    </release>
+
+Check that the description and the screenshots still fit, then validate it:
+
+    appstreamcli validate src/kst/org.kde.kst.metainfo.xml
+
+It has to be in the tagged release: Flathub builds from that, so a later fix only shows with the
+next one.
 
 Don't commit yet.
 
@@ -233,8 +251,10 @@ In a fresh `ubuntu:noble` container, or on a machine that uses the PPA:
   before upgrading: changed results, scripts to rewrite, plugins to rebuild. Mention the clients.
 - **Email:** a short summary with a link to the release page, to kst@kde.org and
   kde-announce-apps@kde.org.
-- **Web site**, if installation or features changed: edit the pages in the `kst-plot-kde-org`
-  repository and push. The site updates by itself.
+- **Web site:** in the `kst-plot-kde-org` repository, set the version, add a news item
+  (`content/news/kst-3.4.0.md`, the address given in the metainfo file) and, if it changed, replace
+  the handbook. Its `README.md` has the steps. Look at the result with `./preview.sh`, then push
+  `master`: the site updates by itself.
 
 The source archives on the release page are made from the tag, so they have no translations;
 whoever builds from them runs `./get-translations` first.
