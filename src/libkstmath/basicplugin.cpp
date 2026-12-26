@@ -269,6 +269,13 @@ void BasicPlugin::save(QXmlStreamWriter &stream) {
   stream.writeStartElement(staticTypeTag);
   stream.writeAttribute("type", _pluginName);
   saveNameInfo(stream, VECTORNUM|PLUGINNUM|SCALARNUM);
+  // The scalars of a fit's parameters are made when it first runs, not with
+  // the plugin: their numbers do not follow from the first.
+  PrimitiveList scalars;
+  for (ScalarPtr s : std::as_const(_outputScalars)) {
+    scalars.append(PrimitivePtr(s.data()));
+  }
+  saveSlaveShortNames(stream, scalars);
   saveProperties(stream);
   writeVectors(_inputVectors, "inputvector", stream, &NamedObject::Name);
   writeVectors(_inputScalars, "inputscalar", stream, &NamedObject::Name);

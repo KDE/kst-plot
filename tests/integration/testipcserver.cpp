@@ -1937,6 +1937,44 @@ private Q_SLOTS:
     QCOMPARE(errorName(c->call("session.notify")), QStringLiteral("invalid_params"));
   }
 
+  // A fit makes the scalars of its parameters when it first runs, after others may have been made.
+  // They keep their short names, and so what refers to them, when the session is opened again.
+  void fitScalarsKeepShortNames() {
+    auto c = connectClient();
+    auto create = [&](const char *type, const QJsonObject &props) {
+      return result(c->call("object.create", obj({{"type", type}, {"props", props}}))).value("handle").toString();
+    };
+    const QString x = create("generated_vector", obj({{"from", 0}, {"to", 1}, {"num_samples", 50}}));
+    const QString e = create("equation", obj({{"equation", "3+2*cos(6.2831853*x)"}, {"x", x}}));
+    const QString y = result(c->call("object.get", obj({{"handle", e}}))).value("props").toObject().value("y_out").toString();
+    create("sinusoid_fit", obj({{"x", x}, {"y", y}, {"harmonics", 1}, {"period", 1}}));
+    c->call("session.wait_for_data");
+    create("scalar", obj({{"name", "after"}, {"value", 7}}));
+    create("linear_fit", obj({{"x", x}, {"y", y}}));
+    c->call("session.wait_for_data");
+
+    auto names = [&]() {
+      QMap<QString, QString> n;
+      for (const QJsonValue &o : result(c->call("object.list", obj({{"type", "scalar"}}))).value("objects").toArray()) {
+        n.insert(o.toObject().value("handle").toString(), o.toObject().value("name").toString());
+      }
+      return n;
+    };
+    const QMap<QString, QString> before = names();
+    QVERIFY(before.values().join('|').contains("Mean"));
+    const QString file = _dir.filePath("fits.kst");
+    for (int i = 0; i < 2; ++i) {
+      QVERIFY(c->call("session.save", obj({{"file", file}})).contains("result"));
+      QVERIFY(c->call("session.open", obj({{"file", file}})).contains("result"));
+      c->call("session.wait_for_data");
+      const QMap<QString, QString> after = names();
+      QCOMPARE(after.keys(), before.keys());
+      for (auto it = before.begin(); it != before.end(); ++it) {
+        QCOMPARE(it.key() + ' ' + after.value(it.key()), it.key() + ' ' + it.value());
+      }
+    }
+  }
+
   // Event monitors were removed after kst 3.3, but scripts for protocol 1.0 can still make one: it
   // does nothing, and the log says so once.
   void eventMonitorStub() {

@@ -39,6 +39,7 @@ DataObjectPtr BasicPluginFactory::generateObject(ObjectStore *store, QXmlStreamR
   std::unique_ptr<DataObjectConfigWidget> configWidget;
   QString pluginName;
   QString descriptiveName;
+  QString slaveShortNames;
   BasicPluginPtr dataObject;
   //bool validTag;
   while (!xml.atEnd()) {
@@ -50,6 +51,7 @@ DataObjectPtr BasicPluginFactory::generateObject(ObjectStore *store, QXmlStreamR
         if (attrs.value("descriptiveNameIsManual").toString() == "true") {
           descriptiveName = attrs.value("descriptiveName").toString();
         }
+        slaveShortNames = attrs.value(slaveShortNamesAttribute).toString();
         Object::processShortNameIndexAttributes(attrs);
 
         configWidget.reset(DataObject::pluginWidget(pluginName));
@@ -148,6 +150,12 @@ DataObjectPtr BasicPluginFactory::generateObject(ObjectStore *store, QXmlStreamR
   if (xml.hasError()) {
     return 0;
   }
+
+  PrimitiveList scalars;
+  for (ScalarPtr s : dataObject->outputScalars()) {
+    scalars.append(PrimitivePtr(s.data()));
+  }
+  claimSlaveShortNames(slaveShortNames, scalars);
 
   dataObject->setDescriptiveName(descriptiveName);
 
