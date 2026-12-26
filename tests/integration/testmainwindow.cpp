@@ -10,9 +10,10 @@
  *                                                                         *
  ***************************************************************************/
 
-// What the main window's actions tell the user.
+// What the main window's actions and the command line's help tell the user.
 
 #include <QAction>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -49,6 +50,22 @@ private Q_SLOTS:
     QCOMPARE(action->shortcut(), key);
     QVERIFY2(action->toolTip().endsWith(tip), qPrintable(action->toolTip()));
     QVERIFY2(action->statusTip().endsWith(tip), qPrintable(action->statusTip()));
+  }
+
+  // kst --help lists each option on a line of its own.
+  void helpHasOneOptionPerLine() {
+    QProcess kst;
+    kst.setProcessChannelMode(QProcess::MergedChannels);
+    kst.start(QCoreApplication::applicationDirPath() + "/kst", {"--help"});
+    QVERIFY(kst.waitForFinished(30000));
+    const QStringList lines = QString::fromLocal8Bit(kst.readAll()).split('\n');
+    for (const char *option : {"--showLegend", "--hideLegend", "--autoLegend"}) {
+      const QStringList with = lines.filter(QString("      ") + option);
+      QCOMPARE(with.size(), 1);
+      QVERIFY2(with.first().endsWith("legends for all subsequent plots."), qPrintable(with.first()));
+      QCOMPARE(with.first().count("--"), 1);
+    }
+    QVERIFY(lines.contains("Data Object Modifiers"));
   }
 };
 
