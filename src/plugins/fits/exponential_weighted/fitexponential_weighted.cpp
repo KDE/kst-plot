@@ -346,10 +346,28 @@ bool FitExponentialWeightedSource::algorithm() {
                               outputVectorYFitted, outputVectorYResiduals, outputVectorYParameters,
                               outputVectorYCovariance, outputScalar );
 
-  outputVectorYParameters->raw_V_ptr()[1] = 1.0/outputVectorYParameters->raw_V_ptr()[1];
-  outputVectorYParameters->raw_V_ptr()[3] = _X0;
+  if (bReturn) { // otherwise the vector may have no such elements
+    outputVectorYParameters->raw_V_ptr()[1] = 1.0/outputVectorYParameters->raw_V_ptr()[1];
+    outputVectorYParameters->raw_V_ptr()[3] = _X0;
+  }
 
   return bReturn;
+}
+
+
+bool FitExponentialWeightedSource::evaluateFit(const double *x, int n, double *fit, double *lo, double *hi) const {
+  Q_UNUSED(lo);
+  Q_UNUSED(hi);
+  Kst::VectorPtr parameters = _outputVectors.value(VECTOR_OUT_Y_PARAMETERS);
+  double P[NUM_PARAMS];
+  for (int j = 0; j < NUM_PARAMS; ++j) {
+    P[j] = parameters->raw_V_ptr()[j];
+  }
+  P[1] = 1.0/P[1]; // the output is tau; _X0 is still that of the fit
+  for (int i = 0; i < n; ++i) {
+    fit[i] = function_calculate(x[i], P);
+  }
+  return true;
 }
 
 

@@ -51,6 +51,7 @@ class FitGaussianUnweightedSource : public Kst::BasicPlugin {
     ~FitGaussianUnweightedSource();
 
     virtual QString parameterName(int index) const;
+    virtual bool evaluateFit(const double *x, int n, double *fit, double *lo, double *hi) const;
 
   friend class Kst::ObjectStore;
 
@@ -69,6 +70,7 @@ class FitGaussianUnweightedPlugin : public QObject, public Kst::DataObjectPlugin
     virtual QString pluginDescription() const;
 
     virtual DataObjectPluginInterface::PluginTypeID pluginType() const { return Fit; }
+    virtual bool supportsLocalFit() const { return true; }
 
     virtual bool hasConfigWidget() const { return true; }
 

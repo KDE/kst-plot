@@ -224,6 +224,22 @@ bool FitGradientUnweightedSource::algorithm() {
 }
 
 
+bool FitGradientUnweightedSource::evaluateFit(const double *x, int n, double *fit, double *lo, double *hi) const {
+  const double c = _outputVectors.value(VECTOR_OUT_Y_PARAMETERS)->raw_V_ptr()[0];
+  const double cov = _outputVectors.value(VECTOR_OUT_Y_COVARIANCE)->raw_V_ptr()[0];
+  double y, yErr;
+  for (int i = 0; i < n; ++i) {
+    gsl_fit_mul_est(x[i], c, cov, &y, &yErr);
+    fit[i] = y;
+    if (lo && hi) {
+      lo[i] = y - yErr;
+      hi[i] = y + yErr;
+    }
+  }
+  return true;
+}
+
+
 Kst::VectorPtr FitGradientUnweightedSource::vectorX() const {
   return _inputVectors[VECTOR_IN_X];
 }

@@ -384,6 +384,21 @@ QStringList DataObject::fitsPluginList() {
 }
 
 
+// The fits that can be local fits (LocalFitSettings).
+QStringList DataObject::localFitPluginList() {
+  init();
+
+  QStringList plugins;
+  for (DataObjectPluginList::ConstIterator it = _pluginList.constBegin(); it != _pluginList.constEnd(); ++it) {
+    if ((*it)->pluginType() == DataObjectPluginInterface::Fit && (*it)->supportsLocalFit()) {
+      plugins += (*it)->pluginName();
+    }
+  }
+  plugins.sort();
+  return plugins;
+}
+
+
 DataObjectConfigWidget* DataObject::pluginWidget(const QString& name) {
   // Ensure state.  When using kstapp MainWindow calls init.
   init();
