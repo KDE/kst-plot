@@ -383,6 +383,8 @@ private Q_SLOTS:
     QTemporaryDir dir;
     const QString file = dir.filePath("local.kst");
     QVERIFY(window()->document()->save(file));
+    // The fit's dialog is closed; delete it, as the event loop does before a user can open a file.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     window()->newDoc(true);
     QVERIFY(window()->document()->open(file));
     UpdateManager::self()->doUpdates(true);
