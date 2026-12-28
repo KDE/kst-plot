@@ -41,3 +41,5 @@ Changes since 3.3.0 that users must know about, for the release page and the web
   opened again. They could be renumbered. Sessions saved by older versions may still be, once.
 - The dialog for an existing filter or fit no longer offers to change it to another plugin, which
   could not work.
+- Memory that a fit, filter or other plugin used to fill the gaps (NaNs) in a vector is now freed with
+  the vector.

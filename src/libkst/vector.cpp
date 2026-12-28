@@ -75,6 +75,7 @@ Vector::Vector(ObjectStore *store)
   _v_out = _v_raw;
   _is_rising = false;
   _has_nan = false;
+  _v_no_nans = 0;
   _v_no_nans_dirty = true;
   _v_no_nans_size = 0;
 
@@ -100,6 +101,8 @@ Vector::~Vector() {
     free(_v_raw);
     _v_raw = 0;
   }
+  free(_v_no_nans);
+  _v_no_nans = 0;
 }
 
 
