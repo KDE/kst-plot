@@ -52,6 +52,13 @@ kst_add_test(testeditdialogs
   LABELS integration
   TIMEOUT 60)
 
+# Local fits from the plot's menu: the dialog, moving, several at once, sessions
+kst_add_test(testlocalfit
+  SOURCES testlocalfit.cpp
+  LIBS Kst6App
+  LABELS integration
+  TIMEOUT 60)
+
 # The Equation dialog refuses bad expressions and says what is wrong
 # (devel-docs/messages_plan.md)
 kst_add_test(testexpressiondialogs

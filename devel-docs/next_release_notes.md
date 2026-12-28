@@ -3,6 +3,14 @@
 Changes since 3.3.0 that users must know about, for the release page and the web site's news
 (`release.md`, step 10). Add to it with the change; empty it after the release.
 
+## New
+
+- **Local fits**: fit only the part of a curve that a plot shows. Zoom to it, right-click the plot
+  and choose *Create Local Fit*. The curve of the fit can have any number of points and go past the
+  fitted range. *Move Local Fit Here* moves a fit, or all those in tied plots, to the range shown
+  now. See "Local Fits" in the handbook.
+- Data-object plugins (fits, filters and others) built outside kst must be built again.
+
 ## Changed results
 
 - **Weighted exponential, Gaussian and Lorentzian fits: weights are now 1/σ²**, as in the other

@@ -22,12 +22,16 @@
 
 #include "ui_filterfittab.h"
 
+#include <QPointer>
+
 namespace Kst {
+
+class LocalFitWidget;
 
 class FilterFitTab : public DataTab, Ui::FilterFitTab {
   Q_OBJECT
   public:
-    explicit FilterFitTab(QString& pluginName, QWidget *parent = 0);
+    explicit FilterFitTab(QString& pluginName, QWidget *parent = 0, bool localFit = false);
     virtual ~FilterFitTab();
 
     void setObjectStore(ObjectStore *store);
@@ -36,6 +40,12 @@ class FilterFitTab : public DataTab, Ui::FilterFitTab {
 
     CurveAppearance* curveAppearance() const;
     CurvePlacement* curvePlacement() const;
+    bool ignoreAutoScale() const;
+
+    // The range and curve settings of a local fit; null for other fits and filters.
+    LocalFitWidget* localFitWidget() const { return _localFitWidget; }
+    // Several local fits are edited: only their range and curve settings can be changed.
+    void setMultiple(bool multiple);
 
     DataObjectConfigWidget* configWidget() { return _configWidget; }
 
@@ -58,6 +68,7 @@ class FilterFitTab : public DataTab, Ui::FilterFitTab {
   private:
     DataObjectConfigWidget* _configWidget;
     QGridLayout* _layout;
+    LocalFitWidget* _localFitWidget;
     DataObjectPluginInterface::PluginTypeID _type;
     ObjectStore *_store;
     VectorPtr _vectorX, _vectorY;
@@ -68,7 +79,7 @@ class FilterFitTab : public DataTab, Ui::FilterFitTab {
 class FilterFitDialog : public DataDialog {
   Q_OBJECT
   public:
-    FilterFitDialog(QString& pluginName, ObjectPtr dataObject, QWidget *parent = 0);
+    FilterFitDialog(QString& pluginName, ObjectPtr dataObject, QWidget *parent = 0, bool localFit = false);
     virtual ~FilterFitDialog();
 
     void setVectorX(VectorPtr vector);
@@ -79,11 +90,20 @@ class FilterFitDialog : public DataDialog {
     virtual QString tagString() const;
     virtual ObjectPtr createNewDataObject();
     virtual ObjectPtr editExistingDataObject() const;
+    bool dialogValid() const override;
+
+  private Q_SLOTS:
+    void startEditMultiple();
+    void startEditSingle();
+    void usePlotRange();
 
   private:
+    PlotItem *plotForRange() const;
+    void updateLocalFit();
     void configureTab();
     void setNewTitle(const QString &pluginName);
     FilterFitTab *_filterFitTab;
+    QPointer<PlotItem> _plot;   // the plot that a new fit was asked for in
     VectorPtr _vectorX;
     VectorPtr _vectorY;
 
