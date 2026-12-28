@@ -115,7 +115,7 @@ DataSourcePtr DataSourcePluginFactory::generateDataSource(ObjectStore *store, QX
         Debug::self()->log(reason, Debug::Warning);
       }
       alternate_filename = fileName;
-      BadDatasourceDialog dialog(&fileName, store);
+      BadDatasourceDialog dialog(&fileName);
       dialog.exec();
     }
   } while (!fileName.isEmpty());

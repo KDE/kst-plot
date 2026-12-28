@@ -22,8 +22,8 @@
 
 namespace Kst {
 
-BadDatasourceDialog::BadDatasourceDialog(QString *filename, ObjectStore *store, QWidget *parent)
-  : QDialog(parent), _store(store), _dataSource(0), _requestID(0), _fileName(filename)  {
+BadDatasourceDialog::BadDatasourceDialog(QString *filename, QWidget *parent)
+  : QDialog(parent), _dataSource(0), _requestID(0), _fileName(filename)  {
    setupUi(this);
 
    connect(_url, SIGNAL(changed(QString)), this, SLOT(fileNameChanged(QString)));
@@ -68,7 +68,10 @@ void BadDatasourceDialog::sourceValid(QString filename, int requestID) {
   if (_requestID != requestID) {
     return;
   }
-  _dataSource = DataSourcePluginManager::findOrLoadSource(_store, filename);
+  {
+    NameIndexSnapshot keepNames;
+    _dataSource = DataSourcePluginManager::findOrLoadSource(&_store, filename);
+  }
   if (!_dataSource || !_dataSource->isValid()) {
     _dataSource = nullptr;
     _fileType->clear();

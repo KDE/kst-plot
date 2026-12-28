@@ -17,6 +17,7 @@
 
 #include "ui_baddatasourcedialog.h"
 #include "datasource.h"
+#include "objectstore.h"
 
 #include "kstcore_export.h"
 
@@ -26,7 +27,7 @@ class BadDatasourceDialog : public QDialog, Ui::BadDatasourceDialog
 {
   Q_OBJECT
   public:
-    BadDatasourceDialog(QString *filename, ObjectStore *store, QWidget *parent=NULL);
+    BadDatasourceDialog(QString *filename, QWidget *parent=NULL);
     virtual ~BadDatasourceDialog();
 
   private Q_SLOTS:
@@ -36,7 +37,8 @@ class BadDatasourceDialog : public QDialog, Ui::BadDatasourceDialog
     void skip();
     void change();
   private:
-    ObjectStore *_store;
+    // Files are tried in a store of their own: the session opens the one chosen itself.
+    ObjectStore _store;
     DataSourcePtr _dataSource;
     int _requestID;
     QString *_fileName;

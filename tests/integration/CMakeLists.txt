@@ -30,7 +30,8 @@ kst_add_test(testsessionroundtrip
   LABELS integration
   TIMEOUT 60)
 
-# The --ascii... options of the command line, for files named by relative and full paths
+# Data files on the command line (--ascii... options, relative names) and in sessions (the paths
+# saved, files that are gone)
 kst_add_test(testcommandline
   SOURCES testcommandline.cpp
   LIBS Kst6App

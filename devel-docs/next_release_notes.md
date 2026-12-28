@@ -41,6 +41,12 @@ Changes since 3.3.0 that users must know about, for the release page and the web
 
 - The `--ascii...` command line options work for files given by a relative name. They were ignored
   without the full path.
+- Sessions made from a data file given by a relative name, such as `kst data.txt`, are saved with the
+  right path. If the session was saved in another directory, kst could not find the file afterwards.
+- Skipping a missing data file when opening a session no longer crashes if a fit, filter or other
+  plugin used it. What needs the file is left out, and the rest opens. This includes sessions with
+  spectra, histograms and equations, which did not open at all.
+- Choosing another file for a missing one no longer changes the short names of its strings.
 - Interpolation plugins no longer crash when X' goes outside the range of X; the result there is NaN.
 - The shortcuts of Back and Forward 1/5th Screen are no longer swapped.
 - The dialogs for new filters and fits show the name of the selected plugin.

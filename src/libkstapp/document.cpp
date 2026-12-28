@@ -138,6 +138,13 @@ bool Document::save(const QString& to) {
 
   _fileName = file;
 
+  // The "fileRelative" attributes are relative to the current directory.
+  struct CurrentDirScope {
+    const QString previous = QDir::currentPath();
+    ~CurrentDirScope() { QDir::setCurrent(previous); }
+  } currentDirScope;
+  QDir::setCurrent(QFileInfo(file).absolutePath());
+
   QXmlStreamWriter xml;
   xml.setDevice(&f);
   xml.setAutoFormatting(true);
@@ -364,9 +371,10 @@ bool Document::open(const QString& file) {
               DataObjectPtr object = ObjectFactory::parse(objectStore(), xml);
               if (object) {
 //                addDataObjectToList(object);
-              } else {
+              } else if (!(xml.isEndElement() && xml.name() == n)) {
                 malformed();
               }
+              // else an input is missing, eg of a data file that was skipped: the rest still loads.
               break;
             }
           case Graphics:
