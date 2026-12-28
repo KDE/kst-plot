@@ -217,7 +217,9 @@ void DialogLauncherGui::showBasicPluginDialog(QString pluginName, ObjectPtr obje
     BasicPluginDialog *dialog = new BasicPluginDialog(pluginName, objectPtr, kstApp->mainWindow());
     dialog->show();
   } else {
-    FilterFitDialog *dialog = new FilterFitDialog(pluginName, objectPtr, kstApp->mainWindow());
+    BasicPluginPtr plugin = kst_cast<BasicPlugin>(objectPtr);
+    FilterFitDialog *dialog = new FilterFitDialog(pluginName, objectPtr, kstApp->mainWindow(),
+                                                  plugin && plugin->isLocalFit());
     if (!objectPtr) {
       if (vectorX) {
         dialog->setVectorX(vectorX);
@@ -237,6 +239,18 @@ void DialogLauncherGui::showBasicPluginDialog(QString pluginName, ObjectPtr obje
     // int y = r.y() + 30;
     // dialog->move(x,y);
   }
+}
+
+void DialogLauncherGui::showLocalFitDialog(VectorPtr vectorX, VectorPtr vectorY, PlotItemInterface *plotItem) {
+  if (DataObject::localFitPluginList().isEmpty()) {
+    return;
+  }
+  QString pluginName = DataObject::localFitPluginList().first();
+  FilterFitDialog *dialog = new FilterFitDialog(pluginName, 0, kstApp->mainWindow(), true);
+  dialog->setVectorX(vectorX);
+  dialog->setVectorY(vectorY);
+  dialog->setPlotMode(static_cast<PlotItem*>(plotItem));
+  dialog->show();
 }
 
 void DialogLauncherGui::showMultiObjectDialog(QList<ObjectPtr> objects) {

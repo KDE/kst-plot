@@ -141,17 +141,15 @@ QString DataSourcePluginManager::obtainFile(const QString& source) {
 
   // Normalize only explicit file URLs and existing relative paths. A missing
   // identifier belongs to datasource plugins; do not reinterpret it globally.
+  // They are not put in url_map: the full path is the name to show and save. A
+  // relative path means another file once the current directory has changed.
   const QUrl url(source);
   if (url.isValid() && url.scheme().compare("file", Qt::CaseInsensitive) == 0) {
-    const QString localFile = url.toLocalFile();
-    url_map[source] = localFile;
-    return localFile;
+    return url.toLocalFile();
   }
   const QFileInfo info(source);
   if (info.exists() && info.isRelative()) {
-    const QString localFile = info.absoluteFilePath();
-    url_map[source] = localFile;
-    return localFile;
+    return info.absoluteFilePath();
   }
 
   // Opaque identifiers, plain paths, and non-file URLs are returned unchanged.
@@ -372,12 +370,18 @@ SharedPtr<DataSourcePluginInterface> DataSourcePluginManager::preparationPlugin(
   return nullptr;
 }
 
+// The open source of a file, by the name given or by its full path.
+static DataSourcePtr findReusable(ObjectStore *store, const QString &filename, const QString &normalized) {
+  DataSourcePtr source = store->dataSourceList().findReusableFileName(filename);
+  return source ? source : store->dataSourceList().findReusableFileName(normalized);
+}
+
 DataSourcePtr DataSourcePluginManager::adoptPreparedSource(ObjectStore *store,
     const QString &filename, SharedPtr<DataSourcePluginInterface> plugin,
     const PreparedDataSourceOptions &options, PreparedDataSourcePtr prepared,
     bool updatesDisabled) {
   if (!store || !plugin || !prepared) return nullptr;
-  auto reused = store->dataSourceList().findReusableFileName(filename);
+  auto reused = findReusable(store, filename, obtainFile(filename));
   if (reused && reused->isValid()) return reused;
   auto *capability = qobject_cast<PreparedDataSourcePluginInterface *>(dynamic_cast<QObject *>(plugin.data()));
   if (!capability) return nullptr;
@@ -437,7 +441,7 @@ DataSourcePtr DataSourcePluginManager::loadSource(ObjectStore *store, const QStr
 DataSourcePtr DataSourcePluginManager::findOrLoadSource(ObjectStore *store, const QString& filename, bool updatesDisabled) {
   Q_ASSERT(store);
 
-  DataSourcePtr dataSource = store->dataSourceList().findReusableFileName(filename);
+  DataSourcePtr dataSource = findReusable(store, filename, obtainFile(filename));
 
   if (dataSource && !dataSource->isValid()) dataSource = nullptr;
 

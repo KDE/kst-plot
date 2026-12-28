@@ -1358,6 +1358,63 @@ A <emphasis>weighted</emphasis> fit also takes a vector of weights, one for
 each sample, so that uncertain samples count for less. See <link
 linkend="fitplugins">About the Fits</link>.
 </para>
+
+<sect3 id="localfits">
+<title>Local Fits</title>
+<para>
+A local fit uses only part of a curve, such as one peak or one line of a
+spectrum. Zoom the plot so that its X axis shows the part to fit, right-click
+it, open <guimenuitem>Create Local Fit</guimenuitem>, and choose the curve.
+The dialog is that of the other fits, with these settings added:
+</para>
+<variablelist>
+<varlistentry>
+<term><guilabel>Fit Range</guilabel></term>
+<listitem>
+<para>
+The points with X in this range are fitted. It begins as the X range of the
+plot, and does not change when you zoom again. Missing samples are left out.
+<guibutton>Use Plot's X Range</guibutton> takes the range that the plot shows
+now.
+</para>
+</listitem>
+</varlistentry>
+<varlistentry>
+<term><guilabel>Fit Curve</guilabel></term>
+<listitem>
+<para>
+Where the fitted function is calculated: at evenly spaced points, which can go
+past the fit range on both sides, or at the X values of the fitted data. &kst;
+remembers this choice for the next local fit.
+</para>
+</listitem>
+</varlistentry>
+</variablelist>
+<para>
+To fit another part of the curve, zoom to it, right-click the plot, open
+<guimenuitem>Move Local Fit Here</guimenuitem>, and choose the fit, or all the
+local fits in the plot and those tied to it. To change the range of several
+fits together, use <guibutton>Edit Multiple</guibutton> in the dialog of one of
+them.
+</para>
+<para>
+The fit is repeated when the data change, always in the same range. When there
+are too few points in the range, because the data have scrolled past it for
+example, the results are NaN and the curve disappears. They return with the
+data.
+</para>
+<para>
+<guilabel>Ignore in automatic axes range calculations</guilabel> is selected
+for a new local fit, so that the axes follow the data and not the curve of the
+fit, which stays where it is.
+</para>
+<para>
+A local fit has two more outputs: <literal>Fit X</literal>, the X values of
+<literal>Fit</literal>, and <literal>Residuals X</literal>, those of
+<literal>Residuals</literal>, which are always at the fitted points. All the
+fits but Knee Frequency can be local.
+</para>
+</sect3>
 </sect2>
 
 

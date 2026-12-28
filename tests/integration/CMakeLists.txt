@@ -30,6 +30,14 @@ kst_add_test(testsessionroundtrip
   LABELS integration
   TIMEOUT 60)
 
+# Data files on the command line (--ascii... options, relative names) and in sessions (the paths
+# saved, files that are gone)
+kst_add_test(testcommandline
+  SOURCES testcommandline.cpp
+  LIBS Kst6App
+  LABELS integration
+  TIMEOUT 60)
+
 # Not a test: writes a current-format session from a Kst command line (tests/data/sessions/README.md)
 add_executable(writesession writesession.cpp)
 target_link_libraries(writesession PRIVATE Kst6App)
@@ -48,6 +56,13 @@ kst_add_test(testnonblockingdialogs
 # open non-modal dialogs (devel-docs/demodal_plan.md, steps e and f)
 kst_add_test(testeditdialogs
   SOURCES testeditdialogs.cpp
+  LIBS Kst6App
+  LABELS integration
+  TIMEOUT 60)
+
+# Local fits from the plot's menu: the dialog, moving, several at once, sessions
+kst_add_test(testlocalfit
+  SOURCES testlocalfit.cpp
   LIBS Kst6App
   LABELS integration
   TIMEOUT 60)

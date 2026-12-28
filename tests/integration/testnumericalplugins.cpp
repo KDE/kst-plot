@@ -532,6 +532,199 @@ private Q_SLOTS:
     compare({p->outputVector("Covariance")->value()[0] / variance}, {4}, 0.01);
     compare(valuesOf(p->outputVector("Parameters Vector")), parameters, 0.03);
   }
+
+  // ---- Local fits
+
+private:
+  static LocalFitSettings localSettings(double xMin, double xMax, bool evenlySpaced, double extension = 0, int samples = 2) {
+    LocalFitSettings s;
+    s.xMin = xMin;
+    s.xMax = xMax;
+    s.evenlySpaced = evenlySpaced;
+    s.extension = extension;
+    s.samples = samples;
+    return s;
+  }
+
+  static void setLocalFit(BasicPluginPtr p, const LocalFitSettings &s) {
+    p->writeLock();
+    p->setLocalFit(s);
+    p->unlock();
+    update(p);
+  }
+
+  static void setInputs(BasicPluginPtr p, const Values &x, const Values &y, const Values &weights) {
+    p->setInputVector("X Vector", makeVector(x));
+    p->setInputVector("Y Vector", makeVector(y));
+    if (p->inputVectorList().contains("Weights Vector")) {
+      p->setInputVector("Weights Vector", makeVector(weights));
+    }
+    const QMap<QString, double> scalars{{"Offset", 0}, {"Order Scalar", 2}, {"Harmonics Scalar", 1}, {"Period Scalar", 6}};
+    for (const QString &name : p->inputScalarList()) {
+      QVERIFY2(scalars.contains(name), qPrintable(name));
+      p->setInputScalar(name, makeScalar(scalars[name]));
+    }
+  }
+
+private Q_SLOTS:
+  void localFit_data() {
+    QTest::addColumn<QString>("name");
+    const QStringList names = DataObject::localFitPluginList();
+    if (names.isEmpty()) {
+      QSKIP("fits not built (no GSL)");
+    }
+    QCOMPARE(names.size(), DataObject::fitsPluginList().size() - 1);
+    QVERIFY(!names.contains("Knee Frequency Fit"));
+    for (const QString &name : names) {
+      QTest::newRow(qPrintable(name)) << name;
+    }
+  }
+
+  // A local fit gives what the fit of a vector with only the points in the range gives, and its
+  // evenly spaced curve is the same function.
+  void localFit() {
+    QFETCH(QString, name);
+    const Values n = noise(101, 3), w = noise(101, 5);
+    Values x, y, weights, xIn, yIn, weightsIn;
+    for (int i = 0; i <= 100; ++i) {
+      const double u = (i - 50) / 10.0;
+      x << u + 10;
+      weights << 2 + w[i];
+      // A peak for some, a slope for others; far off outside the range.
+      y << (std::fabs(u) <= 2 ? 3 * std::exp(-u * u) + 0.2 * u + 0.01 * n[i] : 1e4 * n[i]);
+      if (i == 45) {
+        y[i] = NaN;
+      } else if (i >= 30 && i <= 70) {
+        xIn << x[i];
+        yIn << y[i];
+        weightsIn << weights[i];
+      }
+    }
+
+    REQUIRE_PLUGIN(whole, name);
+    setInputs(whole, xIn, yIn, weightsIn);
+    update(whole);
+    REQUIRE_PLUGIN(local, name);
+    setInputs(local, x, y, weights);
+    setLocalFit(local, localSettings(7.95, 12.05, false));
+    QVERIFY(local->isLocalFit());
+
+    for (const QString &output : whole->outputVectorList()) {
+      compare(valuesOf(local->outputVector(output)), valuesOf(whole->outputVector(output)), 1e-9);
+    }
+    compare({local->outputScalar("chi^2/nu")->value()}, {whole->outputScalar("chi^2/nu")->value()});
+    compare(valuesOf(local->outputVector(BasicPlugin::localFitX)), xIn);
+    compare(valuesOf(local->outputVector(BasicPlugin::localResidualsX)), xIn);
+    // The inputs are still the user's.
+    QCOMPARE(local->inputVector("X Vector")->length(), 101);
+
+    // At the same points, except that one is not missing.
+    Values fit = valuesOf(local->outputVector("Fit"));
+    const Values parameters = valuesOf(local->outputVector("Parameters Vector"));
+    setLocalFit(local, localSettings(8, 12, true, 0, 41));
+    Values evenly = valuesOf(local->outputVector("Fit"));
+    QCOMPARE(evenly.size(), 41);
+    evenly.removeAt(15);
+    compare(evenly, fit, 1e-6);
+    compare(valuesOf(local->outputVector("Parameters Vector")), parameters);
+    QCOMPARE(local->outputVector("Residuals")->length(), 40);
+    compare(valuesOf(local->outputVector(BasicPlugin::localResidualsX)), xIn);
+    if (local->outputVector("Lo Vector")) {
+      Values lo = valuesOf(local->outputVector("Lo Vector"));
+      lo.removeAt(15);
+      compare(lo, valuesOf(whole->outputVector("Lo Vector")), 1e-6);
+    }
+
+    // Past the range: 25% of 4 on each side, the points of the range in the middle.
+    setLocalFit(local, localSettings(8, 12, true, 25, 61));
+    const Values gridX = valuesOf(local->outputVector(BasicPlugin::localFitX));
+    QCOMPARE(gridX.size(), 61);
+    compare({gridX.first(), gridX.last()}, {7, 13});
+    Values middle = valuesOf(local->outputVector("Fit")).mid(10, 41);
+    middle.removeAt(15);
+    compare(middle, fit, 1e-6);
+  }
+
+  // The data leave the range and come back; or are not in it at first.
+  void localFitWithoutData_data() { localFit_data(); }
+
+  void localFitWithoutData() {
+    QFETCH(QString, name);
+    Values x, away, y;
+    for (int i = 0; i < 40; ++i) {
+      x << i / 10.0;
+      away << i / 10.0 + 100;
+      y << std::exp(-(i - 20) * (i - 20) / 50.0) + i / 40.0;
+    }
+    REQUIRE_PLUGIN(p, name);
+    const Values weights(40, 1);
+    setInputs(p, away, y, weights);
+    setLocalFit(p, localSettings(0, 4, true, 5, 100));
+    for (VectorPtr v : p->outputVectors()) {
+      for (double value : valuesOf(v)) {
+        QVERIFY(std::isnan(value));
+      }
+    }
+
+    p->setInputVector("X Vector", makeVector(x));
+    update(p);
+    // The gradient fits have an unused element after their only parameter.
+    const int free = p->parameterNames().size();
+    const Values parameters = valuesOf(p->outputVector("Parameters Vector")).mid(0, free);
+    const Values fit = valuesOf(p->outputVector("Fit"));
+    QCOMPARE(fit.size(), 100);
+    for (double value : parameters + fit) {
+      QVERIFY(std::isfinite(value));
+    }
+    QVERIFY(!p->parameterNames().isEmpty());
+
+    p->setInputVector("X Vector", makeVector(away));
+    update(p);
+    QVERIFY(std::isnan(p->outputVector("Fit")->value()[50]));
+    QVERIFY(std::isnan(p->outputScalar("chi^2/nu")->value()));
+    for (const QString &parameter : p->parameterNames()) {
+      QVERIFY2(std::isnan(p->outputScalar(parameter)->value()), qPrintable(parameter));
+    }
+
+    p->setInputVector("X Vector", makeVector(x));
+    update(p);
+    compare(valuesOf(p->outputVector("Parameters Vector")).mid(0, free), parameters);
+    compare(valuesOf(p->outputVector("Fit")), fit);
+    QCOMPARE(p->outputScalar(p->parameterNames().first())->value(), parameters.first());
+  }
+
+  // The points are the samples of Y, with X interpolated to them.
+  void localFitInterpolatesX() {
+    REQUIRE_PLUGIN(p, "Linear Fit");
+    Values y;
+    for (int i = 0; i <= 20; ++i) {
+      y << 3 * i + 1;
+    }
+    setInputs(p, {0, 5, 10}, y, {});   // x = i/2
+    setLocalFit(p, localSettings(2, 6, false));
+    compare(valuesOf(p->outputVector(BasicPlugin::localFitX)), {2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6});
+    compare(valuesOf(p->outputVector("Parameters Vector")), {1, 6});
+  }
+
+  void localFitUsesNoSessionNames() {
+    REQUIRE_PLUGIN(p, "Linear Fit");
+    setInputs(p, {0, 1, 2, 3, 4, 5}, {0, 1, 2, 3, 4, 5}, {});
+    const int before = _vectornum;
+    const int objects = _store.getObjects<Vector>().size();
+    setLocalFit(p, localSettings(0, 5, true));
+    QCOMPARE(_vectornum, before + 2);   // its two X outputs
+    QCOMPARE(_store.getObjects<Vector>().size(), objects + 2);
+  }
+
+  void localFitSettingsAreChecked() {
+    QVERIFY(LocalFitSettings().isValid());
+    QVERIFY(!localSettings(1, 1, true).isValid());
+    QVERIFY(!localSettings(2, 1, true).isValid());
+    QVERIFY(!localSettings(NaN, 1, true).isValid());
+    QVERIFY(!localSettings(0, Inf, true).isValid());
+    QVERIFY(!localSettings(0, 1, true, -1).isValid());
+    QVERIFY(!localSettings(0, 1, true, 5, 1).isValid());
+  }
 };
 
 int main(int argc, char **argv) {

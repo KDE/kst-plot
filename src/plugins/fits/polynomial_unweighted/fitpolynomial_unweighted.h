@@ -49,6 +49,7 @@ class FitPolynomialUnweightedSource : public Kst::BasicPlugin {
     ~FitPolynomialUnweightedSource();
 
     virtual QString parameterName(int index) const;
+    virtual bool evaluateFit(const double *x, int n, double *fit, double *lo, double *hi) const;
     virtual QString parameterVectorToString() const;
 
     friend class Kst::ObjectStore;
@@ -66,6 +67,7 @@ class FitPolynomialUnweightedPlugin : public QObject, public Kst::DataObjectPlug
     virtual QString pluginDescription() const;
 
     virtual DataObjectPluginInterface::PluginTypeID pluginType() const { return Fit; }
+    virtual bool supportsLocalFit() const { return true; }
 
     virtual bool hasConfigWidget() const { return true; }
 

@@ -863,7 +863,7 @@ bool CommandLineParser::processCommandLine(bool *ok) {
       _fileNames.append(arg);
       if (!arg.endsWith(".kst")) {
         DataSourcePluginManager::settingsObject().beginGroup("ASCII file");
-        DataSourcePluginManager::settingsObject().beginGroup(arg);
+        DataSourcePluginManager::settingsObject().beginGroup(DataSourcePluginManager::obtainFile(arg));
 
         if (_asciiFirstLine>0) {
           DataSourcePluginManager::settingsObject().setValue("Data Start", _asciiFirstLine-1);

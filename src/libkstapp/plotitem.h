@@ -19,6 +19,7 @@
 #include "viewitem.h"
 #include "graphicsfactory.h"
 #include "namedobject.h"
+#include "basicplugin.h"
 
 #include <QHash>
 
@@ -264,6 +265,9 @@ class PlotItem : public ViewItem, public PlotItemInterface
     LegendItem* legend();
 
     virtual QString descriptionTip() const; // description for tooltips
+    CurveList curveList() const;
+    // The local fits with a curve in this plot.
+    BasicPluginList localFits() const;
     ZoomState currentZoomState();
 
     void setAllowUpdates(bool allowed);
@@ -364,6 +368,8 @@ class PlotItem : public ViewItem, public PlotItemInterface
 
     void showFilterDialog(QAction*);
     void showFitDialog(QAction*);
+    void showLocalFitDialog(QAction*);
+    void moveLocalFits(QAction*);
     void showPSDDialog(QAction*);
     void showCurveDialog();
     void showHistogramDialog(QAction*);
@@ -386,6 +392,8 @@ class PlotItem : public ViewItem, public PlotItemInterface
     void createHistogramMenu();
     void createFilterMenu();
     void createFitMenu();
+    void createLocalFitMenus();
+    QList<PlotItem*> plotsWithSameX();
     void createEditMenu();
     void createSharedAxisBoxMenu();
 
@@ -452,7 +460,6 @@ class PlotItem : public ViewItem, public PlotItemInterface
     void setCurrentZoomState(ZoomState zoomState);
 
     void showFitFilterDialog(QAction* action, const QString& plugin);
-    CurveList curveList() const;
     RelationList relationList() const;
 
   private:
@@ -570,6 +577,8 @@ class PlotItem : public ViewItem, public PlotItemInterface
 
     QMenu *_filterMenu;
     QMenu *_fitMenu;
+    QMenu *_localFitMenu;
+    QMenu *_moveLocalFitMenu;
     QMenu *_psdMenu;
     QMenu *_histogramMenu;
     QMenu *_editMenu;

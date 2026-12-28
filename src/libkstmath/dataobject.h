@@ -60,6 +60,7 @@ class KSTMATH_EXPORT DataObject : public Object
     static QStringList dataObjectPluginList();
     static QStringList filterPluginList();
     static QStringList fitsPluginList();
+    static QStringList localFitPluginList();
 
     //     static QWidget* pluginWidget(const QString& name, ObjectPtr objectPtr = 0, VectorPtr vector = 0);
     static DataObjectPtr createPlugin(const QString& name, ObjectStore *store, VectorPtr vector);

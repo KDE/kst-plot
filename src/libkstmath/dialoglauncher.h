@@ -83,6 +83,8 @@ class KSTMATH_EXPORT DialogLauncher : public QObject {
 
     //plugins
     virtual void showBasicPluginDialog(QString pluginName, ObjectPtr objectPtr = 0, VectorPtr vectorX = 0, VectorPtr vectorY = 0, PlotItemInterface *plotItem = 0) = 0;
+    // A new local fit; an existing one is edited with showBasicPluginDialog().
+    virtual void showLocalFitDialog(VectorPtr vectorX, VectorPtr vectorY, PlotItemInterface *plotItem) = 0;
 
     //show appropriate dialog
     virtual void showObjectDialog(ObjectPtr objectPtr = 0) = 0;

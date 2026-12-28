@@ -230,6 +230,13 @@ A fit's <literal>pluginType()</literal> is <literal>Fit</literal>. Its
 <literal>parameterName()</literal> gives the name of each parameter, which is
 used for its scalar and in the label.
 </para>
+<para>
+To let the fit be a <link linkend="localfits">local fit</link>, have
+<literal>supportsLocalFit()</literal> return true, and write
+<literal>evaluateFit()</literal>, which calculates the fitted function at any
+x. Its inputs must be called <literal>X Vector</literal> and <literal>Y
+Vector</literal>, and its first output <literal>Fit</literal>.
+</para>
 </sect1>
 
 

@@ -22,19 +22,30 @@
 #include "curve.h"
 #include "labelitem.h"
 #include "updatemanager.h"
+#include "application.h"
+#include "editmultiplewidget.h"
+#include "localfitwidget.h"
+#include "mainwindow.h"
+#include "plotitemmanager.h"
+#include "tabwidget.h"
 
 #include <QMessageBox>
 
 namespace Kst {
 
-FilterFitTab::FilterFitTab(QString& pluginName, QWidget *parent)
-  : DataTab(parent), _configWidget(0), _layout(0), _store(0), _vectorX(0), _vectorY(0), _lockVectors(false) {
+FilterFitTab::FilterFitTab(QString& pluginName, QWidget *parent, bool localFit)
+  : DataTab(parent), _configWidget(0), _layout(0), _localFitWidget(0), _store(0), _vectorX(0), _vectorY(0), _lockVectors(false) {
 
   setupUi(this);
   setTabTitle(tr("Plugin"));
 
   _type = (DataObjectPluginInterface::PluginTypeID)DataObject::pluginType(pluginName);
-  if (_type == DataObjectPluginInterface::Filter) {
+  if (localFit) {
+    _pluginCombo->addItems(DataObject::localFitPluginList());
+    _localFitWidget = new LocalFitWidget(this);
+    verticalLayout_3->insertWidget(verticalLayout_3->indexOf(_inputOutputBox) + 1, _localFitWidget);
+    connect(_localFitWidget, &LocalFitWidget::modified, this, &FilterFitTab::modified);
+  } else if (_type == DataObjectPluginInterface::Filter) {
     _pluginCombo->addItems(DataObject::filterPluginList());
   } else if (_type == DataObjectPluginInterface::Fit) {
     _pluginCombo->addItems(DataObject::fitsPluginList());
@@ -89,6 +100,8 @@ void FilterFitTab::setPlotMode(PlotItem* plot) {
   _curveAppearance->setVisible(true);
   _curvePlacement->setVisible(true);
   _ignoreAutoScale->setVisible(true);
+  // The curve of a local fit stays in its range while the data scroll on: the axes must not wait for it.
+  _ignoreAutoScale->setChecked(localFitWidget());
   lockVectors();
 }
 
@@ -109,6 +122,17 @@ CurveAppearance* FilterFitTab::curveAppearance() const {
 
 CurvePlacement* FilterFitTab::curvePlacement() const {
   return _curvePlacement;
+}
+
+
+bool FilterFitTab::ignoreAutoScale() const {
+  return _ignoreAutoScale->isChecked();
+}
+
+
+void FilterFitTab::setMultiple(bool multiple) {
+  _inputOutputBox->setEnabled(!multiple);
+  _localFitWidget->setMultiple(multiple);
 }
 
 
@@ -160,14 +184,15 @@ void FilterFitTab::pluginChanged(const QString &plugin) {
 }
 
 
-FilterFitDialog::FilterFitDialog(QString& pluginName, ObjectPtr dataObject, QWidget *parent)
+FilterFitDialog::FilterFitDialog(QString& pluginName, ObjectPtr dataObject, QWidget *parent, bool localFit)
   : DataDialog(dataObject, parent), _vectorX(0), _vectorY(0) {
 
-  _filterFitTab = new FilterFitTab(pluginName, this);
+  _filterFitTab = new FilterFitTab(pluginName, this, localFit);
   addDataTab(_filterFitTab);
 
   if (editMode() == Edit) {
-    setWindowTitle(tr("Edit %1 Plugin", "Arg1 is a plugin").arg(pluginName));
+    setWindowTitle(localFit ? tr("Edit Local %1", "Arg1 is a fit plugin").arg(pluginName)
+                            : tr("Edit %1 Plugin", "Arg1 is a plugin").arg(pluginName));
     _filterFitTab->lockPlugin();
   } else {
     setNewTitle(pluginName);
@@ -180,6 +205,13 @@ FilterFitDialog::FilterFitDialog(QString& pluginName, ObjectPtr dataObject, QWid
     _filterFitTab->configWidget()->load();
     configureTab();
   }
+
+  if (localFit) {
+    updateLocalFit();
+    connect(_filterFitTab->localFitWidget(), &LocalFitWidget::plotRangeRequested, this, &FilterFitDialog::usePlotRange);
+    connect(this, &DataDialog::editMultipleMode, this, &FilterFitDialog::startEditMultiple);
+    connect(this, &DataDialog::editSingleMode, this, &FilterFitDialog::startEditSingle);
+  }
 }
 
 
@@ -188,7 +220,91 @@ FilterFitDialog::~FilterFitDialog() {
 
 
 void FilterFitDialog::setNewTitle(const QString &pluginName) {
-  setWindowTitle(tr("New %1 Plugin", "Arg1 is a plugin").arg(pluginName));
+  setWindowTitle(_filterFitTab->localFitWidget() ? tr("New Local %1", "Arg1 is a fit plugin").arg(pluginName)
+                                                 : tr("New %1 Plugin", "Arg1 is a plugin").arg(pluginName));
+}
+
+
+bool FilterFitDialog::dialogValid() const {
+  return !_filterFitTab || !_filterFitTab->localFitWidget() || _filterFitTab->localFitWidget()->isValid();
+}
+
+
+// Shows the settings of the local fit that is edited, if any.
+void FilterFitDialog::updateLocalFit() {
+  LocalFitWidget *widget = _filterFitTab->localFitWidget();
+  if (!widget) {
+    return;
+  }
+  widget->setPlotRangeEnabled(plotForRange());
+  if (BasicPluginPtr fit = kst_cast<BasicPlugin>(dataObject())) {
+    widget->setSettings(fit->localFit());
+  }
+}
+
+
+void FilterFitDialog::startEditMultiple() {
+  _editMultipleWidget->clearObjects();
+  const BasicPluginList plugins = _document->objectStore()->getObjects<BasicPlugin>();
+  for (const BasicPluginPtr &plugin : plugins) {
+    if (plugin->isLocalFit()) {
+      _editMultipleWidget->addObject(plugin->Name(), plugin->descriptionTip());
+    }
+  }
+  if (dataObject()) {
+    _editMultipleWidget->selectObjects(QStringList(dataObject()->Name()));
+  }
+  _filterFitTab->setMultiple(true);
+}
+
+
+void FilterFitDialog::startEditSingle() {
+  _filterFitTab->setMultiple(false);
+  configureFromObject();
+}
+
+
+// The plot whose range a local fit takes: the one the fit was asked for in, or else one that shows
+// the fit, or else one that shows the data it fits; those in the current tab first.
+PlotItem *FilterFitDialog::plotForRange() const {
+  if (_plot) {
+    return _plot;
+  }
+  BasicPluginPtr fit = kst_cast<BasicPlugin>(dataObject());
+  if (!fit) {
+    return 0;
+  }
+  TabWidget *tabs = kstApp->mainWindow()->tabWidget();
+  QList<View*> views = tabs->views();
+  views.removeAll(tabs->currentView());
+  views.prepend(tabs->currentView());
+  PlotItem *showsData = 0;
+  for (View *view : std::as_const(views)) {
+    const QList<PlotItem*> plots = PlotItemManager::plotsForView(view);
+    for (PlotItem *plot : plots) {
+      if (plot->localFits().contains(fit)) {
+        return plot;
+      }
+      const CurveList curves = plot->curveList();
+      for (const CurvePtr &curve : curves) {
+        if (!showsData && curve->xVector() == fit->inputVector("X Vector")
+            && curve->yVector() == fit->inputVector("Y Vector")) {
+          showsData = plot;
+        }
+      }
+    }
+  }
+  return showsData;
+}
+
+
+void FilterFitDialog::usePlotRange() {
+  PlotItem *plot = plotForRange();
+  _filterFitTab->localFitWidget()->setPlotRangeEnabled(plot);
+  if (plot) {
+    const QRectF range = plot->projectionRect().normalized();
+    _filterFitTab->localFitWidget()->setRange(range.left(), range.right());
+  }
 }
 
 
@@ -216,12 +332,25 @@ void FilterFitDialog::setVectorY(VectorPtr vector) {
 
 void FilterFitDialog::setPlotMode(PlotItem* plot) {
   _filterFitTab->setPlotMode(plot);
+  _plot = plot;
+  if (_filterFitTab->localFitWidget()) {
+    usePlotRange();
+  }
 }
 
 
 ObjectPtr FilterFitDialog::createNewDataObject() {
   BasicPluginPtr dataObject = kst_cast<BasicPlugin>(DataObject::createPlugin(_filterFitTab->pluginName(), _document->objectStore(), _filterFitTab->configWidget()));
   Q_ASSERT(dataObject);
+
+  if (LocalFitWidget *widget = _filterFitTab->localFitWidget()) {
+    const LocalFitSettings settings = widget->settings();
+    dataObject->writeLock();
+    dataObject->setLocalFit(settings);
+    dataObject->registerChange();
+    dataObject->unlock();
+    LocalFitWidget::saveDefaults(settings);
+  }
 
   if (!dataObject->isValid()) {
     _document->objectStore()->removeObject(dataObject);
@@ -274,7 +403,13 @@ ObjectPtr FilterFitDialog::createNewDataObject() {
               setVectorX(dataObject->inputVectors().value(dataObject->inputVectorList().first()));
           }
           Q_ASSERT(_vectorX);
-          curve->setXVector(_vectorX);
+          if (dataObject->isLocalFit()) {
+              curve->setXVector(dataObject->outputVector(BasicPlugin::localFitX));
+              // Alone in a plot, there is nothing else to scale the axes to.
+              curve->setIgnoreAutoScale(_filterFitTab->ignoreAutoScale() && !plotItem->curveList().isEmpty());
+          } else {
+              curve->setXVector(_vectorX);
+          }
 
           VectorPtr yVector = dataObject->outputVectors().value(dataObject->outputVectorList().first());
           Q_ASSERT(yVector);
@@ -323,9 +458,27 @@ ObjectPtr FilterFitDialog::createNewDataObject() {
 
 
 ObjectPtr FilterFitDialog::editExistingDataObject() const {
+  LocalFitWidget *localFit = _filterFitTab->localFitWidget();
+  if (localFit && editMode() == EditMultiple) {
+    const QStringList names = _editMultipleWidget->selectedObjects();
+    for (const QString &name : names) {
+      BasicPluginPtr plugin = kst_cast<BasicPlugin>(_document->objectStore()->retrieveObject(name));
+      if (plugin && plugin->isLocalFit()) {
+        plugin->writeLock();
+        plugin->setLocalFit(localFit->settings(plugin->localFit()));
+        plugin->registerChange();
+        plugin->unlock();
+      }
+    }
+    return dataObject();
+  }
   if (BasicPlugin* plugin = kst_cast<BasicPlugin>(dataObject())) {
     plugin->writeLock();
     plugin->change(_filterFitTab->configWidget());
+    if (localFit) {
+      plugin->setLocalFit(localFit->settings(plugin->localFit()));
+      LocalFitWidget::saveDefaults(plugin->localFit());
+    }
     if (DataDialog::tagStringAuto()) {
        plugin->setDescriptiveName(QString());
     } else {
@@ -341,6 +494,7 @@ ObjectPtr FilterFitDialog::editExistingDataObject() const {
 
 void FilterFitDialog::configureFromObject() {
   _filterFitTab->configWidget()->setupFromObject(dataObject());
+  updateLocalFit();
 }
 
 }

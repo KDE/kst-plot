@@ -48,6 +48,7 @@ class FitLorentzianUnweightedSource : public Kst::BasicPlugin {
     ~FitLorentzianUnweightedSource();
 
     virtual QString parameterName(int index) const;
+    virtual bool evaluateFit(const double *x, int n, double *fit, double *lo, double *hi) const;
     virtual QString renamedOutputScalar(const QString &savedName) const;
 
   friend class Kst::ObjectStore;
@@ -67,6 +68,7 @@ class FitLorentzianUnweightedPlugin : public QObject, public Kst::DataObjectPlug
     virtual QString pluginDescription() const;
 
     virtual DataObjectPluginInterface::PluginTypeID pluginType() const { return Fit; }
+    virtual bool supportsLocalFit() const { return true; }
 
     virtual bool hasConfigWidget() const { return true; }
 

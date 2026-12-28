@@ -166,6 +166,7 @@ target_sources(Kst6App PRIVATE
     legenditem.h
     legenditemdialog.h
     legendtab.h
+    localfitwidget.h
     linedimensionstab.h
     lineitem.h
     lineitemdialog.h
@@ -303,6 +304,7 @@ target_sources(Kst6App PRIVATE
     legenditem.cpp
     legenditemdialog.cpp
     legendtab.cpp
+    localfitwidget.cpp
     linedimensionstab.cpp
     lineitem.cpp
     lineitemdialog.cpp

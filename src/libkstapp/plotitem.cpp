@@ -95,6 +95,8 @@ PlotItem::PlotItem(View *parent)
   _zoomMenu(0),
   _filterMenu(0),
   _fitMenu(0),
+  _localFitMenu(0),
+  _moveLocalFitMenu(0),
   _psdMenu(0),
   _histogramMenu(0),
   _editMenu(0),
@@ -296,6 +298,8 @@ PlotItem::~PlotItem() {
   delete _zoomMenu;
   delete _filterMenu;
   delete _fitMenu;
+  delete _localFitMenu;
+  delete _moveLocalFitMenu;
   delete _editMenu;
 
   if (_sharedAxisBoxMenu) {
@@ -753,6 +757,80 @@ void PlotItem::createFitMenu() {
   connect(_fitMenu, SIGNAL(triggered(QAction*)), this, SLOT(showFitDialog(QAction*)));
 }
 
+BasicPluginList PlotItem::localFits() const {
+  BasicPluginList fits;
+  const CurveList curves = curveList();
+  for (const CurvePtr &curve : curves) {
+    VectorPtr y = curve->yVector();
+    BasicPluginPtr fit = y ? kst_cast<BasicPlugin>(y->provider()) : BasicPluginPtr();
+    if (fit && fit->isLocalFit() && !fits.contains(fit)) {
+      fits.append(fit);
+    }
+  }
+  return fits;
+}
+
+
+// This plot, and those that share its X axis or are tied to it in X.
+QList<PlotItem*> PlotItem::plotsWithSameX() {
+  QList<PlotItem*> plots;
+  plots << this;
+  auto add = [&plots](PlotItem *plot) {
+    if (!plots.contains(plot)) {
+      plots << plot;
+    }
+  };
+  if (isInSharedAxisBox() && sharedAxisBox()->isXAxisShared()) {
+    const QList<PlotItem*> shared = sharedAxisBox()->getSharedPlots();
+    for (PlotItem *plot : shared) {
+      add(plot);
+    }
+  }
+  if (isXTiedZoom()) {
+    const QList<PlotItem*> tied = PlotItemManager::tiedZoomPlots(this);
+    for (PlotItem *plot : tied) {
+      if (plot->isXTiedZoom()) {
+        add(plot);
+      }
+    }
+  }
+  return plots;
+}
+
+
+void PlotItem::createLocalFitMenus() {
+  delete _localFitMenu;
+  _localFitMenu = new QMenu(tr("Create Local Fit"));
+  const CurveList curves = curveList();
+  for (const CurvePtr &curve : curves) {
+    _localFitMenu->addAction(curve->Name())->setData(curve->shortName());
+  }
+  connect(_localFitMenu, &QMenu::triggered, this, &PlotItem::showLocalFitDialog);
+
+  delete _moveLocalFitMenu;
+  _moveLocalFitMenu = new QMenu(tr("Move Local Fit Here"));
+  const BasicPluginList fits = localFits();
+  for (const BasicPluginPtr &fit : fits) {
+    _moveLocalFitMenu->addAction(fit->Name())->setData(QStringList(fit->shortName()));
+  }
+  const QList<PlotItem*> plots = plotsWithSameX();
+  QStringList all;
+  for (PlotItem *plot : plots) {
+    const BasicPluginList plotFits = plot->localFits();
+    for (const BasicPluginPtr &fit : plotFits) {
+      if (!all.contains(fit->shortName())) {
+        all << fit->shortName();
+      }
+    }
+  }
+  if (all.size() > 1) {
+    _moveLocalFitMenu->addSeparator();
+    _moveLocalFitMenu->addAction(plots.size() > 1 ? tr("All in Tied Plots") : tr("All in This Plot"))->setData(all);
+  }
+  connect(_moveLocalFitMenu, &QMenu::triggered, this, &PlotItem::moveLocalFits);
+}
+
+
 void PlotItem::createPSDMenu() {
   if (_psdMenu) {
     delete _psdMenu;
@@ -823,6 +901,14 @@ void PlotItem::addToMenuForContextEvent(QMenu &menu) {
     if (!DataObject::fitsPluginList().empty()) {
       createFitMenu();
       menu.addMenu(_fitMenu);
+    }
+
+    if (!DataObject::localFitPluginList().empty()) {
+      createLocalFitMenus();
+      menu.addMenu(_localFitMenu);
+      if (!_moveLocalFitMenu->isEmpty()) {
+        menu.addMenu(_moveLocalFitMenu);
+      }
     }
     createPSDMenu();
     menu.addMenu(_psdMenu);
@@ -927,6 +1013,46 @@ void PlotItem::showFilterDialog(QAction* action) {
 void PlotItem::showFitDialog(QAction* action) {
   showFitFilterDialog(action, DataObject::fitsPluginList().first());
 }
+
+void PlotItem::showLocalFitDialog(QAction* action) {
+  const CurveList curves = curveList();
+  for (const CurvePtr &curve : curves) {
+    if (curve->shortName() == action->data().toString()) {
+      DialogLauncher::self()->showLocalFitDialog(curve->xVector(), curve->yVector(), this);
+      return;
+    }
+  }
+}
+
+
+// Local fits use the X range that this plot shows now.
+void PlotItem::moveLocalFits(QAction* action) {
+  const QRectF range = projectionRect().normalized();
+  const QStringList names = action->data().toStringList();
+  const QList<PlotItem*> plots = plotsWithSameX();
+  QStringList moved;
+  for (PlotItem *plot : plots) {
+    const BasicPluginList fits = plot->localFits();
+    for (BasicPluginPtr fit : fits) {
+      if (!names.contains(fit->shortName()) || moved.contains(fit->shortName())) {
+        continue;
+      }
+      moved << fit->shortName();
+      fit->writeLock();
+      LocalFitSettings settings = fit->localFit();
+      settings.xMin = range.left();
+      settings.xMax = range.right();
+      fit->setLocalFit(settings);
+      fit->registerChange();
+      fit->unlock();
+    }
+  }
+  if (!moved.isEmpty()) {
+    UpdateManager::self()->doUpdates(true);
+    kstApp->mainWindow()->document()->setChanged(true);
+  }
+}
+
 
 void PlotItem::redrawPlot() {
   update();

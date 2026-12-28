@@ -249,6 +249,21 @@ QString FitPolynomialUnweightedSource::parameterVectorToString() const {
 }
 
 
+bool FitPolynomialUnweightedSource::evaluateFit(const double *x, int n, double *fit, double *lo, double *hi) const {
+  Q_UNUSED(lo);
+  Q_UNUSED(hi);
+  Kst::VectorPtr parameters = _outputVectors.value(VECTOR_OUT_Y_PARAMETERS);
+  for (int i = 0; i < n; ++i) {
+    double y = 0.0;
+    for (int j = 0; j < parameters->length(); ++j) {
+      y += calculate_matrix_entry(x[i], j) * parameters->raw_V_ptr()[j];
+    }
+    fit[i] = y;
+  }
+  return true;
+}
+
+
 Kst::VectorPtr FitPolynomialUnweightedSource::vectorX() const {
   return _inputVectors[VECTOR_IN_X];
 }

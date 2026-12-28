@@ -3,6 +3,14 @@
 Changes since 3.3.0 that users must know about, for the release page and the web site's news
 (`release.md`, step 10). Add to it with the change; empty it after the release.
 
+## New
+
+- **Local fits**: fit only the part of a curve that a plot shows. Zoom to it, right-click the plot
+  and choose *Create Local Fit*. The curve of the fit can have any number of points and go past the
+  fitted range. *Move Local Fit Here* moves a fit, or all those in tied plots, to the range shown
+  now. See "Local Fits" in the handbook.
+- Data-object plugins (fits, filters and others) built outside kst must be built again.
+
 ## Changed results
 
 - **Weighted exponential, Gaussian and Lorentzian fits: weights are now 1/σ²**, as in the other
@@ -31,6 +39,14 @@ Changes since 3.3.0 that users must know about, for the release page and the web
 
 ## Fixes
 
+- The `--ascii...` command line options work for files given by a relative name. They were ignored
+  without the full path.
+- Sessions made from a data file given by a relative name, such as `kst data.txt`, are saved with the
+  right path. If the session was saved in another directory, kst could not find the file afterwards.
+- Skipping a missing data file when opening a session no longer crashes if a fit, filter or other
+  plugin used it. What needs the file is left out, and the rest opens. This includes sessions with
+  spectra, histograms and equations, which did not open at all.
+- Choosing another file for a missing one no longer changes the short names of its strings.
 - Interpolation plugins no longer crash when X' goes outside the range of X; the result there is NaN.
 - The shortcuts of Back and Forward 1/5th Screen are no longer swapped.
 - The dialogs for new filters and fits show the name of the selected plugin.

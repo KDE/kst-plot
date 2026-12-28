@@ -13,12 +13,35 @@
 #ifndef BASICPLUGIN_H
 #define BASICPLUGIN_H
 
+#include <memory>
+
 #include "dataobject.h"
 #include "kstmath_export.h"
 
 namespace Kst {
 
 class ObjectStore;
+
+// A local fit uses only the points of a curve with xMin <= x <= xMax, and has X vectors of its own
+// for its outputs.
+struct KSTMATH_EXPORT LocalFitSettings {
+  double xMin = 0.0;
+  double xMax = 1.0;
+  // Where the fitted curve is calculated: at samples evenly spaced points, from extension percent
+  // of the range before xMin to as much after xMax; or at the X values of the fitted points.
+  bool evenlySpaced = true;
+  double extension = 5.0;
+  int samples = 500;
+
+  static constexpr int MinSamples = 2;
+  static constexpr int MaxSamples = 10000000;
+
+  bool operator==(const LocalFitSettings &o) const {
+    return xMin == o.xMin && xMax == o.xMax && evenlySpaced == o.evenlySpaced
+        && extension == o.extension && samples == o.samples;
+  }
+  bool isValid() const;
+};
 
 class KSTMATH_EXPORT BasicPlugin : public DataObject {
   Q_OBJECT
@@ -53,7 +76,7 @@ class KSTMATH_EXPORT BasicPlugin : public DataObject {
     virtual QString descriptionTip() const;
 
     // Validator of plugin data.  Expensive, only use to verify successful creation.
-    virtual bool isValid() { return (inputsExist() && algorithm()); }
+    virtual bool isValid() { return (inputsExist() && runAlgorithm()); }
     QString errorMessage() { return _errorString; }
 
   public slots:
@@ -97,10 +120,26 @@ class KSTMATH_EXPORT BasicPlugin : public DataObject {
     // (a misspelt fit parameter, say). Session loading uses it; the default keeps the name.
     virtual QString renamedOutputScalar(const QString &savedName) const { return savedName; }
 
+    // Local fits: only for plugins whose interface says supportsLocalFit().  Making one adds its X
+    // outputs; it cannot be undone.  Hold the write lock, and call registerChange() afterwards.
+    void setLocalFit(const LocalFitSettings &settings);
+    // The short names of what setLocalFit() made, from a session file.
+    void claimLocalFitShortNames(const QString &saved);
+    bool isLocalFit() const { return bool(_localFit); }
+    LocalFitSettings localFit() const;
+
+    // The extra output vectors of a local fit: the X values of the fitted curve ("Fit" and any
+    // limits), and those of the residuals, which are always at the fitted points.
+    static const QString localFitX;
+    static const QString localResidualsX;
 
   protected:
     BasicPlugin(ObjectStore *store);
     virtual ~BasicPlugin();
+
+    // The fitted function at n values of x, with the parameters algorithm() has just found.  It is
+    // called right after algorithm().  lo and hi are null for fits without such outputs.
+    virtual bool evaluateFit(const double *x, int n, double *fit, double *lo, double *hi) const;
 
     //Pure virtual methods inherited from DataObject
     //We do this one ourselves for benefit of all plugins...
@@ -111,6 +150,14 @@ class KSTMATH_EXPORT BasicPlugin : public DataObject {
   private:
     bool inputsExist() const;
     void updateOutput() const;
+    bool runAlgorithm();
+    bool waitingForData() const;
+    PrimitiveList localFitPrimitives() const;
+    bool runLocalFit();
+    void blankLocalFit();
+
+    struct LocalFit;
+    std::unique_ptr<LocalFit> _localFit;
 
     QString _pluginName;
     // The failure last logged; a failure that repeats on every update is

@@ -204,6 +204,21 @@ bool FitLorentzianWeightedSource::algorithm() {
 }
 
 
+bool FitLorentzianWeightedSource::evaluateFit(const double *x, int n, double *fit, double *lo, double *hi) const {
+  Q_UNUSED(lo);
+  Q_UNUSED(hi);
+  Kst::VectorPtr parameters = _outputVectors.value(VECTOR_OUT_Y_PARAMETERS);
+  double P[NUM_PARAMS];
+  for (int j = 0; j < NUM_PARAMS; ++j) {
+    P[j] = parameters->raw_V_ptr()[j];
+  }
+  for (int i = 0; i < n; ++i) {
+    fit[i] = function_calculate(x[i], P);
+  }
+  return true;
+}
+
+
 Kst::VectorPtr FitLorentzianWeightedSource::vectorX() const {
   return _inputVectors[VECTOR_IN_X];
 }

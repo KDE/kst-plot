@@ -36,6 +36,10 @@ class DataObjectPluginInterface : public PluginInterface {
     virtual DataObjectConfigWidget *configWidget(QSettings *settingsObject) const = 0;
 
     virtual PluginTypeID pluginType() const = 0;
+
+    // The plugin is a fit that can be calculated at any X (BasicPlugin::evaluateFit()), as local
+    // fits need.
+    virtual bool supportsLocalFit() const { return false; }
 };
 
 
