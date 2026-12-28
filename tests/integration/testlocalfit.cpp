@@ -16,6 +16,7 @@
 #include <memory>
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QLineEdit>
@@ -274,6 +275,51 @@ private Q_SLOTS:
     QCOMPARE(plot->curveList().size(), 2);
     QCOMPARE(plot->curveList().last()->xVector().data(), plot->curveList().first()->xVector().data());
     QVERIFY(plot->localFits().isEmpty());
+  }
+
+  // The axes follow the data, not the curve of the fit, unless it is the only curve.
+  void autoscale() {
+    PlotItem *plot = makePlot();   // x from 0 to 10; the curve of the fit from -0.5 to 10.5
+    plot->zoomMaximum();
+    const double from = plot->xMin(), to = plot->xMax();
+    FilterFitDialog *d = openNew(plot);
+    QVERIFY(d);
+    QCheckBox *ignore = d->findChild<QCheckBox *>("_ignoreAutoScale");
+    QVERIFY(ignore->isChecked());
+    edit(d, "_localFitXMin")->setText("0");
+    edit(d, "_localFitXMax")->setText("10");
+    okButton(d)->click();
+    UpdateManager::self()->doUpdates(true);
+    QVERIFY(plot->curveList().last()->ignoreAutoScale());
+    plot->zoomMaximum();
+    QCOMPARE(plot->xMin(), from);
+    QCOMPARE(plot->xMax(), to);
+
+    d = openNew(plot);
+    QVERIFY(d);
+    d->findChild<QCheckBox *>("_ignoreAutoScale")->setChecked(false);
+    edit(d, "_localFitXMin")->setText("0");
+    edit(d, "_localFitXMax")->setText("10");
+    okButton(d)->click();
+    UpdateManager::self()->doUpdates(true);
+    plot->zoomMaximum();
+    QVERIFY(plot->xMin() <= -0.5 && plot->xMax() >= 10.5);
+
+    const QList<PlotItem *> before = PlotItemManager::plotsForView(plot->view());
+    d = openNew(plot);
+    QVERIFY(d);
+    d->findChild<QRadioButton *>("_newPlot")->click();
+    okButton(d)->click();
+    UpdateManager::self()->doUpdates(true);
+    int added = 0;
+    for (PlotItem *p : PlotItemManager::plotsForView(plot->view())) {
+      if (!before.contains(p)) {
+        ++added;
+        QCOMPARE(p->curveList().size(), 1);
+        QVERIFY(!p->curveList().first()->ignoreAutoScale());
+      }
+    }
+    QCOMPARE(added, 1);
   }
 
   // How the curve is calculated is the default for the next fit; the range is not.

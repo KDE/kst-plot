@@ -100,6 +100,8 @@ void FilterFitTab::setPlotMode(PlotItem* plot) {
   _curveAppearance->setVisible(true);
   _curvePlacement->setVisible(true);
   _ignoreAutoScale->setVisible(true);
+  // The curve of a local fit stays in its range while the data scroll on: the axes must not wait for it.
+  _ignoreAutoScale->setChecked(localFitWidget());
   lockVectors();
 }
 
@@ -403,7 +405,8 @@ ObjectPtr FilterFitDialog::createNewDataObject() {
           Q_ASSERT(_vectorX);
           if (dataObject->isLocalFit()) {
               curve->setXVector(dataObject->outputVector(BasicPlugin::localFitX));
-              curve->setIgnoreAutoScale(_filterFitTab->ignoreAutoScale());
+              // Alone in a plot, there is nothing else to scale the axes to.
+              curve->setIgnoreAutoScale(_filterFitTab->ignoreAutoScale() && !plotItem->curveList().isEmpty());
           } else {
               curve->setXVector(_vectorX);
           }

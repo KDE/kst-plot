@@ -1404,6 +1404,11 @@ example, the results are NaN and the curve disappears. They return with the
 data.
 </para>
 <para>
+<guilabel>Ignore in automatic axes range calculations</guilabel> is selected
+for a new local fit, so that the axes follow the data and not the curve of the
+fit, which stays where it is.
+</para>
+<para>
 A local fit has two more outputs: <literal>Fit X</literal>, the X values of
 <literal>Fit</literal>, and <literal>Residuals X</literal>, those of
 <literal>Residuals</literal>, which are always at the fitted points. All the
