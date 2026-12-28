@@ -30,6 +30,13 @@ kst_add_test(testsessionroundtrip
   LABELS integration
   TIMEOUT 60)
 
+# The --ascii... options of the command line, for files named by relative and full paths
+kst_add_test(testcommandline
+  SOURCES testcommandline.cpp
+  LIBS Kst6App
+  LABELS integration
+  TIMEOUT 60)
+
 # Not a test: writes a current-format session from a Kst command line (tests/data/sessions/README.md)
 add_executable(writesession writesession.cpp)
 target_link_libraries(writesession PRIVATE Kst6App)

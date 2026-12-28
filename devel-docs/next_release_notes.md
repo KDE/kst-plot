@@ -39,6 +39,8 @@ Changes since 3.3.0 that users must know about, for the release page and the web
 
 ## Fixes
 
+- The `--ascii...` command line options work for files given by a relative name. They were ignored
+  without the full path.
 - Interpolation plugins no longer crash when X' goes outside the range of X; the result there is NaN.
 - The shortcuts of Back and Forward 1/5th Screen are no longer swapped.
 - The dialogs for new filters and fits show the name of the selected plugin.

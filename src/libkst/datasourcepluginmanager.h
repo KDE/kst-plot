@@ -53,6 +53,9 @@ class KSTCORE_EXPORT DataSourcePluginManager
     //static SharedPtr<DataSource> loadSource(ObjectStore *store, QDomElement& e, bool updatesDisabled = false);
     static SharedPtr<DataSource> findOrLoadSource(ObjectStore *store, const QString& filename, bool updatesDisabled = false);
     static bool validSource(const QString& filename);
+    // The name that a source is opened with, and its settings are saved under: the full path of an
+    // existing file.
+    static QString obtainFile(const QString& source);
     static bool isNonFileSource(const QString& filename, const QString& type = QString());
 
     // Select an optional preparation capability without doing network I/O.
@@ -78,7 +81,6 @@ class KSTCORE_EXPORT DataSourcePluginManager
 
   private:
     static QMap<QString,QString> url_map;
-    static QString obtainFile(const QString& source);
     static bool pluginRecognizesNonFileSource(const QString& identifier, const QString& normalized,
                           const QString& type);
 
