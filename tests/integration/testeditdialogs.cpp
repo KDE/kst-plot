@@ -15,6 +15,7 @@
 // follow changes made elsewhere; a field edited in the dialog and changed
 // elsewhere is named in a bar; Apply writes only edited fields; a deleted
 // object disables the dialog; "New ..." buttons open non-modal dialogs.
+// A new session closes the windows that show the old one.
 
 #include <QApplication>
 #include <QCheckBox>
@@ -30,14 +31,22 @@
 #include <QtTest>
 
 #include "application.h"
+#include "applicationsettingsdialog.h"
 #include "basicplugin.h"
 #include "colorbutton.h"
 #include "curve.h"
 #include "curvedialog.h"
+#include "datawizard.h"
+#include "debugdialog.h"
 #include "dialoglauncher.h"
 #include "document.h"
 #include "filterfitdialog.h"
 #include "generatedvector.h"
+#include "labelcreator.h"
+#include "labelitem.h"
+#include "labelitemdialog.h"
+#include "lineitem.h"
+#include "lineitemdialog.h"
 #include "mainwindow.h"
 #include "objectstore.h"
 #include "plotitem.h"
@@ -48,6 +57,8 @@
 #include "vectordialog.h"
 #include "vectorselector.h"
 #include "view.h"
+#include "viewmatrixdialog.h"
+#include "viewprimitivedialog.h"
 
 using namespace Kst;
 
@@ -118,6 +129,15 @@ void typeInto(QDoubleSpinBox *spin, const QString &text) {
   QTest::keyClick(spin, Qt::Key_A, Qt::ControlModifier);
   QTest::keyClicks(spin, text);
   QTest::keyClick(spin, Qt::Key_Tab);
+}
+
+// What happens in a new session once the old one is gone: new objects, and
+// the update that makes every open selector list the vectors of its store.
+void useNewSession() {
+  makeCurve();
+  makeCurve();
+  UpdateServer::self()->requestUpdateSignal();
+  QTest::qWait(300);   // Dialog::scheduleCheck()'s timer too
 }
 
 CurveDialog *openCurveDialog(CurvePtr c) {
@@ -335,6 +355,112 @@ private Q_SLOTS:
     GeneratedVectorPtr made = store()->getObjects<GeneratedVector>().last();
     // The selector is told, and selects the new vector.
     QTRY_COMPARE(selector->selectedVector().data(), static_cast<Vector *>(made.data()));
+  }
+
+  // ---- A new session: the document and its object store are deleted
+
+  void newSessionClosesDialogs_data() {
+    QTest::addColumn<QString>("how");
+    QTest::newRow("new") << "new";
+    QTest::newRow("open") << "open";
+    QTest::newRow("clear") << "clear";
+  }
+
+  void newSessionClosesDialogs() {
+    QFETCH(QString, how);
+    QTemporaryDir dir;
+    const QString file = dir.filePath("session.kst");
+    QString error;
+    if (how == "open") {
+      QVERIFY2(window()->saveSession(file, &error), qPrintable(error));
+    }
+
+    QList<QPointer<QWidget>> old;
+    auto opened = [&old](QWidget *w) { old << w; return w != nullptr; };
+
+    // A curve's dialog with an edit that is not applied.
+    CurvePtr c = makeCurve();
+    CurveDialog *curveDialog = openCurveDialog(c);
+    QVERIFY(opened(curveDialog));
+    QVERIFY(QTest::qWaitForWindowExposed(curveDialog));
+    curveDialog->activateWindow();
+    typeInto(curveDialog->findChild<QDoubleSpinBox *>("_spinBoxLineWidth"), "3");
+
+    // A dialog opened from another one's selector.
+    VectorSelector *selector = curveDialog->findChild<VectorSelector *>("_yVector");
+    QVERIFY(selector);
+    QTest::mouseClick(selector->findChild<QToolButton *>("_newVector"), Qt::LeftButton);
+    QTRY_COMPARE(visibleDialogs<VectorDialog>().size(), 1);
+    QVERIFY(opened(visibleDialogs<VectorDialog>().first()));
+
+    // Dialogs of view items, with the main window as their parent or none.
+    View *view = window()->tabWidget()->currentView();
+    CreatePlotForCurve *cmd = new CreatePlotForCurve(view);
+    cmd->createItem();
+    PlotItem *plot = static_cast<PlotItem *>(cmd->item());
+    view->appendToLayout(CurvePlacement::Auto, plot, 0);
+    plot->edit();
+    QCOMPARE(visibleDialogs<PlotItemDialog>().size(), 1);
+    QVERIFY(opened(visibleDialogs<PlotItemDialog>().first()));
+    LabelItem *label = new LabelItem(view, "label");
+    view->scene()->addItem(label);
+    label->edit();
+    QCOMPARE(visibleDialogs<LabelItemDialog>().size(), 1);
+    QVERIFY(opened(visibleDialogs<LabelItemDialog>().first()));
+    LineItem *line = new LineItem(view);
+    view->scene()->addItem(line);
+    line->edit();
+    QCOMPARE(visibleDialogs<LineItemDialog>().size(), 1);
+    QVERIFY(opened(visibleDialogs<LineItemDialog>().first()));
+
+    // Windows that are not Kst::Dialogs.
+    window()->showScalarEditor();
+    QCOMPARE(visibleDialogs<ViewPrimitiveDialog>().size(), 1);
+    QVERIFY(opened(visibleDialogs<ViewPrimitiveDialog>().first()));
+    window()->showMatrixEditor();
+    QCOMPARE(visibleDialogs<ViewMatrixDialog>().size(), 1);
+    QVERIFY(opened(visibleDialogs<ViewMatrixDialog>().first()));
+    window()->showDataWizard();
+    QCOMPARE(visibleDialogs<DataWizard>().size(), 1);
+    QVERIFY(opened(visibleDialogs<DataWizard>().first()));
+
+    // Closed already, but not deleted yet.
+    CurveDialog *closed = openCurveDialog(makeCurve());
+    QVERIFY(opened(closed));
+    closed->close();
+
+    // Not about the session: these stay.
+    window()->showSettingsDialog();
+    window()->showDebugDialog();
+
+    c = nullptr;
+    if (how == "new") {
+      window()->newDoc(true);
+    } else if (how == "open") {
+      QVERIFY2(window()->openSession(file, &error), qPrintable(error));
+    } else {
+      window()->clearSession();
+    }
+
+    for (const QPointer<QWidget> &w : old) {
+      QVERIFY2(!w, w ? w->metaObject()->className() : "");
+    }
+    QCOMPARE(visibleDialogs<ApplicationSettingsDialog>().size(), 1);
+    QCOMPARE(visibleDialogs<DebugDialog>().size(), 1);
+    useNewSession();
+  }
+
+  // The label being made is given up as if its dialog had been cancelled.
+  void newSessionCancelsNewLabel() {
+    QPointer<CreateLabelCommand> cmd = new CreateLabelCommand(window()->tabWidget()->currentView());
+    cmd->createItem();
+    QCOMPARE(visibleDialogs<LabelCreator>().size(), 1);
+    QPointer<LabelCreator> dialog = visibleDialogs<LabelCreator>().first();
+    window()->newDoc(true);
+    QVERIFY(!dialog);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(!cmd);
+    useNewSession();
   }
 
   // ---- The title of a new filter or fit names the plugin that is selected now

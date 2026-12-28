@@ -43,3 +43,6 @@ Changes since 3.3.0 that users must know about, for the release page and the web
   could not work.
 - Memory that a fit, filter or other plugin used to fill the gaps (NaNs) in a vector is now freed with
   the vector.
+- Kst no longer crashes after a new session is started, or another one opened, while edit dialogs, the
+  data wizard or the scalar, string and matrix viewers are open. They are now closed with the old
+  session. Changes not yet applied in them are dropped, as they are on quitting.
