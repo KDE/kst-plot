@@ -43,6 +43,7 @@ DataObjectPtr BasicPluginFactory::generateObject(ObjectStore *store, QXmlStreamR
   BasicPluginPtr dataObject;
   bool isLocalFit = false;
   LocalFitSettings localFit;
+  QString localFitShortNames;
   //bool validTag;
   while (!xml.atEnd()) {
     const QString n = xml.name().toString();
@@ -61,6 +62,7 @@ DataObjectPtr BasicPluginFactory::generateObject(ObjectStore *store, QXmlStreamR
           localFit.xMax = attrs.value("localfitxmax").toDouble();
           localFit.evenlySpaced = attrs.value("localfitevenlyspaced") != QLatin1String("false");
           localFit.extension = attrs.value("localfitextension").toDouble();
+          localFitShortNames = attrs.value("localfitshortnames").toString();
           localFit.samples = attrs.value("localfitsamples").toInt();
         }
 
@@ -163,6 +165,7 @@ DataObjectPtr BasicPluginFactory::generateObject(ObjectStore *store, QXmlStreamR
 
   if (isLocalFit) {
     dataObject->setLocalFit(localFit);
+    dataObject->claimLocalFitShortNames(localFitShortNames);
   }
 
   PrimitiveList scalars;

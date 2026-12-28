@@ -180,7 +180,7 @@ void BasicPlugin::internalUpdate() {
     const QString failure = reason.isEmpty()
         ? tr("%1: the %2 algorithm failed.").arg(Name(), propertyString())
         : tr("%1: the %2 algorithm failed: %3").arg(Name(), propertyString(), reason);
-    if (failure != _loggedFailure) {
+    if (failure != _loggedFailure && !waitingForData()) {
       // Data that leave the range of a local fit are nothing unusual.
       Debug::self()->log(failure, isLocalFit() ? Debug::Notice : Debug::Error);
       _loggedFailure = failure;
@@ -209,6 +209,17 @@ void BasicPlugin::internalUpdate() {
 }
 
 
+// A vector is one NaN until its data are read: opening a session updates everything once before that.
+bool BasicPlugin::waitingForData() const {
+  for (const VectorPtr &v : _inputVectors) {
+    if (v && v->length() == 1 && std::isnan(v->value(0))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+
 bool BasicPlugin::runAlgorithm() {
   return isLocalFit() ? runLocalFit() : algorithm();
 }
@@ -233,6 +244,36 @@ void BasicPlugin::setLocalFit(const LocalFitSettings &settings) {
   for (const QString &output : {localFitX, localResidualsX}) {
     if (!_outputVectors.contains(output)) {
       setOutputVector(output, QString());
+    }
+  }
+}
+
+
+PrimitiveList BasicPlugin::localFitPrimitives() const {
+  PrimitiveList primitives;
+  for (const QString &output : {localFitX, localResidualsX}) {
+    VectorPtr v = _outputVectors.value(output);
+    primitives.append(PrimitivePtr(v.data()));
+    const ScalarMap statistics = v->scalars();
+    QStringList keys = statistics.keys();
+    keys.sort();
+    for (const QString &key : std::as_const(keys)) {
+      primitives.append(PrimitivePtr(statistics.value(key).data()));
+    }
+  }
+  return primitives;
+}
+
+
+void BasicPlugin::claimLocalFitShortNames(const QString &saved) {
+  const QStringList names = saved.split(',', Qt::SkipEmptyParts);
+  const PrimitiveList primitives = localFitPrimitives();
+  if (names.size() != primitives.size()) {
+    return;
+  }
+  for (int i = 0; i < names.size(); ++i) {
+    if (shortNameType(names[i]) == shortNameType(PrimitivePtr(primitives[i])->shortName())) {
+      PrimitivePtr(primitives[i])->claimShortName(names[i]);
     }
   }
 }
@@ -429,20 +470,14 @@ QString BasicPlugin::label(int precision) const {
 
 
 template<class T, class V>
-static void writeVectors(T& vectors, const QStringList& keys, const QString& element, QXmlStreamWriter& stream, QString (V::* name)() const) {
-  for (QStringList::const_iterator it = keys.begin(); it != keys.end(); ++it) {
+static void writeVectors(T& vectors, const QString& element, QXmlStreamWriter& stream, QString (V::* name)() const) {
+  for (QStringList::iterator it = vectors.ordered.begin(); it != vectors.ordered.end(); ++it) {
     typename T::iterator i = vectors.find(*it);
     stream.writeStartElement(element);
     stream.writeAttribute("type", i.key());
     stream.writeAttribute("tag", (i.value()->*name)());
     stream.writeEndElement();
   }
-}
-
-
-template<class T, class V>
-static void writeVectors(T& vectors, const QString& element, QXmlStreamWriter& stream, QString (V::* name)() const) {
-  writeVectors(vectors, vectors.ordered, element, stream, name);
 }
 
 
@@ -464,33 +499,19 @@ void BasicPlugin::save(QXmlStreamWriter &stream) {
     stream.writeAttribute("localfitevenlyspaced", s.evenlySpaced ? "true" : "false");
     stream.writeAttribute("localfitextension", QString::number(s.extension, 'g', 17));
     stream.writeAttribute("localfitsamples", QString::number(s.samples));
+    // They were made after the plugin's own outputs, and other scalars can have the numbers between.
+    QStringList names;
+    for (PrimitivePtr primitive : localFitPrimitives()) {
+      names << primitive->shortName();
+    }
+    stream.writeAttribute("localfitshortnames", names.join(','));
   }
   saveProperties(stream);
   writeVectors(_inputVectors, "inputvector", stream, &NamedObject::Name);
   writeVectors(_inputScalars, "inputscalar", stream, &NamedObject::Name);
   writeVectors(_inputStrings, "inputstring", stream, &NamedObject::Name);
-  // Loading makes the outputs in this order, and must number them (and the statistics of the
-  // vectors) as they are: the X vectors of a local fit were made after the plugin's own outputs,
-  // but before the scalars of the parameters.
-  QStringList vectors = _outputVectors.ordered, localVectors;
-  QStringList scalarsBefore = _outputScalars.ordered, scalarsAfter;
-  if (_localFit) {
-    for (const QString &output : {localFitX, localResidualsX}) {
-      vectors.removeAll(output);
-      localVectors << output;
-    }
-    const int first = shortNameNumber(_outputVectors.value(localFitX)->scalars().value("max")->shortName());
-    for (const QString &output : std::as_const(_outputScalars.ordered)) {
-      if (shortNameNumber(_outputScalars.value(output)->shortName()) > first) {
-        scalarsBefore.removeAll(output);
-        scalarsAfter << output;
-      }
-    }
-  }
-  writeVectors(_outputVectors, vectors, "outputvector", stream, &Primitive::slaveName);
-  writeVectors(_outputScalars, scalarsBefore, "outputscalar", stream, &Primitive::slaveName);
-  writeVectors(_outputVectors, localVectors, "outputvector", stream, &Primitive::slaveName);
-  writeVectors(_outputScalars, scalarsAfter, "outputscalar", stream, &Primitive::slaveName);
+  writeVectors(_outputVectors, "outputvector", stream, &Primitive::slaveName);
+  writeVectors(_outputScalars, "outputscalar", stream, &Primitive::slaveName);
   writeVectors(_outputStrings, "outputstring", stream, &Primitive::slaveName);
 
   stream.writeEndElement();

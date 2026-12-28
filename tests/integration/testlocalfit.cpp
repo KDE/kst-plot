@@ -13,6 +13,8 @@
 // Local fits in the GUI: the plot's menu, the dialog, moving fits to the range that a plot shows,
 // editing several, and sessions.  What they calculate is in testnumericalplugins.
 
+#include <memory>
+
 #include <QApplication>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -28,6 +30,9 @@
 #include "application.h"
 #include "basicplugin.h"
 #include "curve.h"
+#include "datavector.h"
+#include "debug.h"
+#include "datasourcepluginmanager.h"
 #include "dialogdefaults.h"
 #include "dialoglauncher.h"
 #include "document.h"
@@ -56,6 +61,18 @@ VectorPtr makeVector(double from, double to) {
   v->registerChange();
   v->unlock();
   return VectorPtr(v.data());
+}
+
+// A fit made without the dialog.
+BasicPluginPtr makeLinearFit(VectorPtr x, VectorPtr y) {
+  std::unique_ptr<DataObjectConfigWidget> widget(DataObject::pluginWidget("Linear Fit"));
+  if (!widget) {
+    return BasicPluginPtr();
+  }
+  widget->setObjectStore(store());
+  widget->setVectorX(x);
+  widget->setVectorY(y);
+  return kst_cast<BasicPlugin>(DataObject::createPlugin("Linear Fit", store(), widget.get(), true));
 }
 
 // A plot of y = 2 x + 1, x from 0 to 10.
@@ -361,15 +378,30 @@ private Q_SLOTS:
     QVERIFY(second->localFit().evenlySpaced);
   }
 
-  // Last: it replaces the session.
+  // Last: they replace the session.
   void session() {
     PlotItem *plot = makePlot();
     show(plot, 0.1, 1.0 / 3.0 + 1);
-    BasicPluginPtr fit = makeFit(plot);
+    // Other scalars can be made between the plugin's outputs and those of the local fit, as the
+    // dialog of a Gaussian fit does for its offset.
+    BasicPluginPtr fit = makeLinearFit(plot->curveList().first()->xVector(), plot->curveList().first()->yVector());
     QVERIFY(fit);
+    fit->writeLock();
+    ScalarPtr between = store()->createObject<Scalar>();
+    between->setOrphan(true);
+    fit->setLocalFit(LocalFitSettings());
+    fit->registerChange();
+    fit->unlock();
+    CurvePtr curve = store()->createObject<Curve>();
+    curve->setXVector(fit->outputVector(BasicPlugin::localFitX));
+    curve->setYVector(fit->outputVector("Fit"));
+    plot->renderItem(PlotRenderItem::Cartesian)->addRelation(kst_cast<Relation>(curve));
+    curve = 0;
     LocalFitSettings settings = fit->localFit();
     settings.extension = 12.5;
     settings.samples = 77;
+    settings.xMin = 0.1;
+    settings.xMax = 1.0 / 3.0 + 1;
     fit->writeLock();
     fit->setLocalFit(settings);
     fit->registerChange();
@@ -379,6 +411,8 @@ private Q_SLOTS:
     const QStringList outputs = outputNames(fit);
     const double chi2 = fit->outputScalar("chi^2/nu")->value();
     fit = 0;
+    between = 0;
+    Debug::self()->clear();
 
     QTemporaryDir dir;
     const QString file = dir.filePath("local.kst");
@@ -394,6 +428,9 @@ private Q_SLOTS:
     QVERIFY(loaded->isLocalFit());
     QVERIFY(loaded->localFit() == settings);
     QCOMPARE(outputNames(loaded), outputs);
+    for (const Debug::LogMessage &m : Debug::self()->messages()) {
+      QVERIFY2(!m.msg.contains("used twice"), qPrintable(m.msg));
+    }
     QCOMPARE(loaded->outputVector(BasicPlugin::localFitX)->length(), 77);
     QVERIFY(qAbs(loaded->outputScalar("chi^2/nu")->value() - chi2) < 1e-12);
     bool drawn = false;
@@ -401,6 +438,61 @@ private Q_SLOTS:
       drawn = drawn || p->localFits().contains(loaded);
     }
     QVERIFY(drawn);
+  }
+
+  // Opening a session updates the fits once before the data are read: not worth a message.
+  void sessionWithDataFile() {
+    QTemporaryDir dir;
+    const QString data = dir.filePath("data.txt"), file = dir.filePath("local.kst");
+    QFile f(data);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    for (int i = 0; i < 100; ++i) {
+      f.write(QByteArray::number(i) + ' ' + QByteArray::number(2 * i + 1) + '\n');
+    }
+    f.close();
+    window()->newDoc(true);
+    DataSourcePtr source = DataSourcePluginManager::findOrLoadSource(store(), data);
+    QVERIFY(source);
+    DataVectorPtr v[2];
+    for (int i = 0; i < 2; ++i) {
+      v[i] = store()->createObject<DataVector>();
+      v[i]->writeLock();
+      v[i]->change(source, QString("Column %1").arg(i + 1), 0, false, -1, true, 0, false, false);
+      v[i]->registerChange();
+      v[i]->unlock();
+    }
+    for (bool local : {false, true}) {
+      BasicPluginPtr fit = makeLinearFit(VectorPtr(v[0].data()), VectorPtr(v[1].data()));
+      QVERIFY(fit);
+      fit->writeLock();
+      if (local) {
+        LocalFitSettings settings;
+        settings.xMin = 10;
+        settings.xMax = 20;
+        fit->setLocalFit(settings);
+      }
+      fit->registerChange();
+      fit->unlock();
+    }
+    UpdateManager::self()->doUpdates(true);
+    v[0] = v[1] = 0;
+    source = 0;
+    QVERIFY(window()->document()->save(file));
+
+    Debug::self()->clear();
+    window()->openFile(file);
+    const auto fitted = []() {
+      int n = 0;
+      for (const BasicPluginPtr &fit : store()->getObjects<BasicPlugin>()) {
+        n += qAbs(fit->outputVector("Parameters Vector")->value(1) - 2) < 1e-9;
+      }
+      return n;
+    };
+    QTRY_COMPARE(fitted(), 2);
+    for (const Debug::LogMessage &m : Debug::self()->messages()) {
+      QVERIFY2(!m.msg.contains("algorithm failed") && !m.msg.contains("works again")
+               && !m.msg.contains("used twice"), qPrintable(m.msg));
+    }
   }
 };
 

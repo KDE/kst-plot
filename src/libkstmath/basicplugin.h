@@ -123,6 +123,8 @@ class KSTMATH_EXPORT BasicPlugin : public DataObject {
     // Local fits: only for plugins whose interface says supportsLocalFit().  Making one adds its X
     // outputs; it cannot be undone.  Hold the write lock, and call registerChange() afterwards.
     void setLocalFit(const LocalFitSettings &settings);
+    // The short names of what setLocalFit() made, from a session file.
+    void claimLocalFitShortNames(const QString &saved);
     bool isLocalFit() const { return bool(_localFit); }
     LocalFitSettings localFit() const;
 
@@ -149,6 +151,8 @@ class KSTMATH_EXPORT BasicPlugin : public DataObject {
     bool inputsExist() const;
     void updateOutput() const;
     bool runAlgorithm();
+    bool waitingForData() const;
+    PrimitiveList localFitPrimitives() const;
     bool runLocalFit();
     void blankLocalFit();
 
