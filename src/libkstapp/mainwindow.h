@@ -228,6 +228,10 @@ public Q_SLOTS:
     void sessionReset();
 
   private:
+    // Closes and deletes the windows that hold the object store, its objects
+    // or view items; edits not applied in them are dropped, as on quitting.
+    void closeSessionWindows();
+
     void createActions();
     void createMenus();
     void createStatusBar();

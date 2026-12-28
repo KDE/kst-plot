@@ -115,6 +115,8 @@ DataSourcePtr DataSourcePluginFactory::generateDataSource(ObjectStore *store, QX
         Debug::self()->log(reason, Debug::Warning);
       }
       alternate_filename = fileName;
+      // Scripts wait meanwhile: one could clear the session, and with it store.
+      NestedEventLoop nested;
       BadDatasourceDialog dialog(&fileName);
       dialog.exec();
     }

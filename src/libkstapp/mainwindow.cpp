@@ -61,6 +61,7 @@
 #include "bugreportwizard.h"
 #include "datawizard.h"
 #include "aboutdialog.h"
+#include "baddatasourcedialog.h"
 #include "shortcutdialog.h"
 #include "datavector.h"
 #include "commandlineparser.h"
@@ -332,6 +333,45 @@ void MainWindow::saveAsThen(const std::function<void()> &afterSaved) {
   });
 }
 
+// Windows that hold nothing of the session, or are told when it is replaced.
+static bool survivesSession(const QWidget *w) {
+  return qobject_cast<const AboutDialog *>(w)
+      || qobject_cast<const ApplicationSettingsDialog *>(w)
+      || qobject_cast<const BugReportWizard *>(w)
+      || qobject_cast<const DebugDialog *>(w)
+      || qobject_cast<const ExportGraphicsDialog *>(w)
+      || qobject_cast<const LogDialog *>(w)
+      || qobject_cast<const SessionScriptsDialog *>(w)
+      || qobject_cast<const ShortcutDialog *>(w)
+      || qobject_cast<const ThemeDialog *>(w)
+      || qobject_cast<const BadDatasourceDialog *>(w);  // on the stack: not ours to delete
+}
+
+
+void MainWindow::closeSessionWindows() {
+  // Every Kst dialog is taken to hold the object store or objects in it,
+  // unless survivesSession() says otherwise: a new kind of dialog is safe
+  // without being listed anywhere.  Qt's own (message boxes, file dialogs)
+  // stay, unless their parent goes: one may be what called newDoc().
+  QList<QPointer<QDialog>> dialogs;
+  const QList<QWidget *> widgets = QApplication::topLevelWidgets();
+  for (QWidget *w : widgets) {
+    QDialog *d = qobject_cast<QDialog *>(w);
+    if (d && QByteArray(d->metaObject()->className()).startsWith("Kst::") && !survivesSession(d)) {
+      dialogs << d;
+    }
+  }
+  // Guarded: deleting a dialog deletes the ones it opened.
+  for (const QPointer<QDialog> &d : dialogs) {
+    if (d && d->isVisible()) {
+      d->reject();   // as Cancel: who waits for its answer is told
+    }
+    // Now, not when the event loop gets to it: the store is about to go.
+    delete d.data();
+  }
+}
+
+
 void MainWindow::newDoc(bool force) {
   bool clearApproved = false;
   if (force) {
@@ -357,6 +397,8 @@ void MainWindow::newDoc(bool force) {
     _filterMultipleDialog = 0;
     delete _exportVectors;
     _exportVectors = 0;
+    // The view items and objects they show must still exist here.
+    closeSessionWindows();
     if (_debugDialog) {
       _debugDialog->setObjectStore(0);
     }
